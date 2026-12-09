@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../platform/app_dirs.dart';
 import '../sync/sync_triggers.dart';
 import 'tables.dart';
 
@@ -30,7 +31,14 @@ part 'database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'card_organizer'));
+  AppDatabase([QueryExecutor? executor])
+    : super(
+        executor ??
+            driftDatabase(
+              name: 'card_organizer',
+              native: const DriftNativeOptions(databaseDirectory: appDataDirectory),
+            ),
+      );
 
   /// The schema version of this build; read by main() before the database opens
   /// so a copy can be kept when an upgrade is about to run.

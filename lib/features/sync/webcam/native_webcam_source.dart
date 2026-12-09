@@ -4,9 +4,10 @@ import 'package:flutter/services.dart';
 
 import 'webcam_source.dart';
 
-/// [WebcamSource] on the Mac. The `camera` plugin has no macOS side, so the Mac
-/// runner owns a small AVFoundation camera (macos/Runner/WebcamChannel.swift) and
-/// answers on the `cardkeep/webcam` channel:
+/// [WebcamSource] on the Mac and Linux. The `camera` plugin has no macOS or Linux
+/// side, so each runner owns a small camera of its own and answers on the
+/// `cardkeep/webcam` channel: AVFoundation on the Mac (macos/Runner/WebcamChannel.swift),
+/// V4L2 on Linux (linux/runner/webcam_channel.cc):
 ///
 ///  * `open`  → "ready", "none", "denied" or "busy" (asks for camera access the first time)
 ///  * `frame` → the newest picture as JPEG bytes, or null before the first one arrives
@@ -14,7 +15,7 @@ import 'webcam_source.dart';
 ///
 /// The preview is the last still, so it moves at the scanner's pace (three or four
 /// pictures a second): enough to aim the phone at the camera.
-class MacWebcamSource implements WebcamSource {
+class NativeWebcamSource implements WebcamSource {
   static const channel = MethodChannel('cardkeep/webcam');
 
   final MethodChannel _channel;
@@ -26,7 +27,7 @@ class MacWebcamSource implements WebcamSource {
   /// The longest wait for one picture.
   static const frameTimeout = Duration(seconds: 2);
 
-  MacWebcamSource({MethodChannel? channel}) : _channel = channel ?? MacWebcamSource.channel;
+  NativeWebcamSource({MethodChannel? channel}) : _channel = channel ?? NativeWebcamSource.channel;
 
   @override
   String? get detail => _detail;

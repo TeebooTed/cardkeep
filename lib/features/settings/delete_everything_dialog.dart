@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/data/delete_everything.dart';
 import '../../core/followups/reminders.dart';
+import '../../core/platform/app_dirs.dart';
 import '../../core/transfer/transfer_repository.dart';
 import '../transfer/transfer_screens.dart';
 
@@ -23,7 +23,7 @@ Future<void> showDeleteEverything(BuildContext context, WidgetRef ref) async {
   final choice = await showDialog<bool>(context: context, builder: (_) => const _DeleteEverythingDialog());
   if (choice == null || !context.mounted) return;
   final db = ref.read(databaseProvider);
-  final docs = await getApplicationDocumentsDirectory();
+  final docs = await appDataDirectory();
   final r = await deleteEverything(db, docs, resetSettings: choice);
   await Reminders.sync(const []).catchError((Object _) {});
   ref.invalidate(imageStoreProvider);

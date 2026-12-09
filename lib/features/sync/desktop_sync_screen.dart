@@ -85,7 +85,9 @@ class _DesktopSyncScreenState extends ConsumerState<DesktopSyncScreen> {
                     ),
                     Panel(
                       child: Text(
-                        PlatformInfo.isMacOS
+                        PlatformInfo.isLinux
+                            ? 'This PC connects out to your phone, so a firewall such as ufw or firewalld needs no rule. Both must be on the same Wi-Fi: a guest network, a VPN or a router that isolates devices blocks it. The phone must have Sync to desktop open. If you move to a new Wi-Fi, pair again.'
+                            : PlatformInfo.isMacOS
                             ? 'This Mac connects out to your phone, so the macOS firewall needs no rule. Both must be on the same Wi-Fi: a guest network, a VPN or a router that isolates devices blocks it. The phone must have Sync to desktop open. If you move to a new Wi-Fi, pair again.'
                             : 'This PC connects out to your phone, so Windows Firewall needs no rule. Both must be on the same Wi-Fi: a guest network, a VPN or a router that isolates devices blocks it. The phone must have Sync to desktop open. If you move to a new Wi-Fi, pair again.',
                         style: AppText.secondary,

@@ -54,12 +54,15 @@ class LinkLauncher {
     return u == null ? false : open(u);
   }
 
-  /// macOS has no handler for geo: links, so the Mac opens the address in Apple Maps.
+  /// macOS has no handler for geo: links, so the Mac opens the address in Apple Maps;
+  /// most Linux desktops have none either, so Linux opens OpenStreetMap in the browser.
   Future<bool> map(String address) => open(mapUri(address));
 
-  static Uri mapUri(String address) => PlatformInfo.isMacOS
-      ? Uri.https('maps.apple.com', '/', {'q': address})
-      : Uri.parse('geo:0,0?q=${Uri.encodeComponent(address)}');
+  static Uri mapUri(String address) {
+    if (PlatformInfo.isMacOS) return Uri.https('maps.apple.com', '/', {'q': address});
+    if (PlatformInfo.isLinux) return Uri.https('www.openstreetmap.org', '/search', {'query': address});
+    return Uri.parse('geo:0,0?q=${Uri.encodeComponent(address)}');
+  }
 
   /// "Check on web": "{first} {last} {company}" in the chosen search engine.
   Future<bool> webCheck(SearchEngine engine, List<String?> parts) =>

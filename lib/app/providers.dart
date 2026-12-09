@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../core/cards/card_queue_repository.dart';
 import '../core/career/career_repository.dart';
@@ -14,6 +13,7 @@ import '../core/db/database.dart';
 import '../core/dupes/duplicates_repository.dart';
 import '../core/images/image_store.dart';
 import '../core/links/link_launcher.dart';
+import '../core/platform/app_dirs.dart';
 import '../core/settings/settings_repository.dart';
 import '../parser/ocr.dart';
 import '../parser/ocr_adapter_mlkit.dart';
@@ -98,7 +98,7 @@ final themeChoiceProvider = StreamProvider<String>(
 
 /// Card images live under the app's documents folder (never in shared storage).
 final imageStoreProvider = FutureProvider<ImageStore>((ref) async {
-  final docs = await getApplicationDocumentsDirectory();
+  final docs = await appDataDirectory();
   return ImageStore(Directory(p.join(docs.path, 'cards')));
 });
 

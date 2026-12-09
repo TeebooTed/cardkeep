@@ -2,13 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/db/database.dart';
 import 'core/db/pre_upgrade_copy.dart';
 import 'core/lock/lock_controller.dart';
+import 'core/platform/app_dirs.dart';
 import 'core/platform/platform_info.dart';
 import 'core/settings/settings_repository.dart';
 import 'core/transfer/backup.dart';
@@ -20,7 +20,7 @@ Future<void> main() async {
   // Error messages can carry contact details: none reach the release log (MOB-SEC-0007).
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
   // A restore chosen last time is swapped in before the database opens (S13.9).
-  final docs = await getApplicationDocumentsDirectory();
+  final docs = await appDataDirectory();
   try {
     lastRestoreOutcome = await applyPendingRestore(docs);
   } catch (e) {

@@ -42,9 +42,12 @@ dk8.2.13676358`, set first (see Gotchas).
 Windows app: `flutter build windows --debug` (exe in `build\windows\x64\runner\Debug\CardKeep.exe`); see the ATL gotcha.
 Mac app (this fork): `flutter build macos --debug` on a Mac (app in `build/macos/Build/Products/Debug/CardKeep.app`);
 CI builds it on `macos-15` (`.github/workflows/macos.yml`).
-Platform code lives behind `PlatformInfo` (`lib/core/platform/`), the desktop layer (Windows and Mac) in `lib/features/desktop/`.
-`PlatformInfo.isDesktop` is Windows **or** Mac; use `isWindows` for Windows-only machinery (WindowsUpdater, update.ps1,
-ms-settings links) and `isMacOS` for Mac-only (MacUpdater, MacWebcamSource). Desktop wording says
+Linux app (this fork): `flutter build linux --release` (app in `build/linux/x64/release/bundle/cardkeep`); needs
+`clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev`. CI builds, packs and smoke-tests it under Xvfb on
+`ubuntu-22.04` (`.github/workflows/linux.yml`).
+Platform code lives behind `PlatformInfo` (`lib/core/platform/`), the desktop layer (Windows, Mac, Linux) in `lib/features/desktop/`.
+`PlatformInfo.isDesktop` is Windows, Mac **or** Linux; use `isWindows` for Windows-only machinery (WindowsUpdater, update.ps1,
+ms-settings links) and `isMacOS` for Mac-only (MacUpdater) and `isLinux` for Linux-only (LinuxUpdater, XDG data folder via `appDataDirectory`). Desktop wording says
 `PlatformInfo.computerName` ("PC"/"Mac"), never a hard-coded "PC"; the phone's own screens keep "PC".
 
 ## Architecture
@@ -185,7 +188,7 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The
   parser itself is pure Dart and tested on the desktop.
 
-- **macOS: the `camera` plugin has no Mac side.** The webcam pairing scanner uses `MacWebcamSource`, which talks to
+- **macOS: the `camera` plugin has no Mac side.** The webcam pairing scanner uses `NativeWebcamSource`, which talks to
   `macos/Runner/WebcamChannel.swift` on the `cardkeep/webcam` channel (open/frame/close; a frame is encoded only when
   asked). A new Swift file in `macos/Runner/` must also be added to `project.pbxproj` (four entries), or it is not built.
 - **macOS sandbox entitlements** are in `macos/Runner/{DebugProfile,Release}.entitlements`: network client, camera and
@@ -196,9 +199,19 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
   quarantined; `MacUpdater` opens the zip's download instead. Mac releases come from the fork (`MacUpdater.repo`), not
   `Updater.repo`.
 - **macOS shortcuts are ⌘, not Ctrl** (`desktopShortcutMap`); write hints with `shortcutPrefix`.
+- **Linux data is in `~/.local/share/com.axialforge.cardkeep`**, not `~/Documents` (which on Linux is the user's own
+  folder). Anything that stores the library, backups or the sync certificate uses `appDataDirectory()`
+  (`lib/core/platform/app_dirs.dart`), never `getApplicationDocumentsDirectory()` directly; other platforms are unchanged.
+- **Linux webcam** is `linux/runner/webcam_channel.cc` (V4L2) on the same `cardkeep/webcam` channel as the Mac.
+  Conversions are in `webcam_frames.cc` (YUYV → BMP, MJPEG with the standard Huffman tables put back: Dart's `image`
+  decoder throws on a webcam JPEG without them). New runner sources go in `linux/runner/CMakeLists.txt`; the runner is
+  built with `-Werror`.
+- **`flutter create` re-resolves packages** even after `git checkout pubspec.lock`: run
+  `flutter pub get --enforce-lockfile` afterwards, or builds and analyze use newer packages than the lock.
 
 ## Unverified
 
 The Mac app on real hardware: the AVFoundation webcam scanner, the sandbox with file import/export and drag-and-drop,
-and the macOS 15 local-network prompt have only been built in CI, not tried on a Mac. ML Kit per-line confidence on a real phone. Scan thresholds (blur 80, glare 1.5%, 45% frame, 1400 px) are starting
+and the macOS 15 local-network prompt have only been built in CI, not tried on a Mac. The Linux V4L2 scanner with a
+real webcam (the no-camera and permission-denied paths were run under Xvfb), and the Linux app on Wayland. ML Kit per-line confidence on a real phone. Scan thresholds (blur 80, glare 1.5%, 45% frame, 1400 px) are starting
 values to tune with real cards.

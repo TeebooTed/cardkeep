@@ -526,7 +526,7 @@ const faq = <HelpArticle>[
       ),
       LessonStep(
         'Pair once',
-        'The phone shows a QR code. On a Windows PC or a Mac with a camera, choose Sync with phone and press Scan with webcam, then hold this screen up to the camera: it pairs by itself. Or tap Copy code text on the phone, paste the text on the PC and press Pair. The code works for two minutes and only once, and the PC trusts only this phone.',
+        'The phone shows a QR code. On a Windows or Linux PC or a Mac with a camera, choose Sync with phone and press Scan with webcam, then hold this screen up to the camera: it pairs by itself. Or tap Copy code text on the phone, paste the text on the PC and press Pair. The code works for two minutes and only once, and the PC trusts only this phone.',
       ),
       LessonStep(
         'Sync',
@@ -537,11 +537,11 @@ const faq = <HelpArticle>[
         'CardKeep syncs with one PC. Pairing another one unpairs the first. Unpair from the phone any time.',
       ),
     ],
-    keywords: ['sync', 'pc', 'computer', 'desktop', 'windows', 'mac', 'macos', 'pair', 'wifi', 'qr', 'laptop'],
+    keywords: ['sync', 'pc', 'computer', 'desktop', 'windows', 'mac', 'macos', 'linux', 'pair', 'wifi', 'qr', 'laptop'],
   ),
   HelpArticle(
     id: 'windows-app',
-    title: 'What can the Windows and Mac apps do?',
+    title: 'What can the desktop apps do?',
     summary: 'Look people up and tidy at a desk; scanning stays on the phone.',
     group: HelpGroup.data,
     art: Art.backup,
@@ -567,6 +567,7 @@ const faq = <HelpArticle>[
       'windows',
       'mac',
       'macos',
+      'linux',
       'pc',
       'desktop',
       'shortcut',

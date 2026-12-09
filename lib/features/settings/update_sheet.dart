@@ -10,12 +10,20 @@ import '../../core/update/updater.dart';
 import '../../core/update/windows_updater.dart';
 
 /// Checks GitHub Releases, then shows what's new and installs the update (an APK on the
-/// phone, a new app folder on Windows). The Mac opens the download in the browser.
+/// phone, a new app folder on Windows). The Mac and Linux apps open the download in the browser.
 /// The check for whichever platform this is.
 Future<UpdateInfo> checkForUpdate() {
   if (PlatformInfo.isWindows) return WindowsUpdater.instance.check();
-  if (PlatformInfo.isMacOS) return MacUpdater.instance.check();
+  final browser = _browserUpdater;
+  if (browser != null) return browser.check();
   return Updater.check();
+}
+
+/// The updater that opens the download in the browser (Mac, Linux), or null.
+BrowserDownloadUpdater? get _browserUpdater {
+  if (PlatformInfo.isMacOS) return MacUpdater.instance;
+  if (PlatformInfo.isLinux) return LinuxUpdater.instance;
+  return null;
 }
 
 Future<void> showUpdateSheet(BuildContext context) =>
@@ -34,8 +42,8 @@ class _UpdateSheetState extends State<_UpdateSheet> {
   String _status = 'Downloading';
   File? _apk;
 
-  /// Mac: the download was handed to the browser.
-  bool _macOpened = false;
+  /// Mac and Linux: the download was handed to the browser.
+  bool _browserOpened = false;
 
   @override
   void initState() {
@@ -83,12 +91,12 @@ class _UpdateSheetState extends State<_UpdateSheet> {
     }
   }
 
-  /// Mac: open the zip's download in the browser; the user drags the new app into Applications.
-  Future<void> _openMacDownload() async {
+  /// Mac and Linux: open the download in the browser; the user puts the new version in place.
+  Future<void> _openInBrowser(BrowserDownloadUpdater updater) async {
     setState(() => _error = null);
     try {
-      await MacUpdater.instance.openDownload(_info!);
-      if (mounted) setState(() => _macOpened = true);
+      await updater.openDownload(_info!);
+      if (mounted) setState(() => _browserOpened = true);
     } on UpdateException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -96,7 +104,8 @@ class _UpdateSheetState extends State<_UpdateSheet> {
 
   Future<void> _install() async {
     if (PlatformInfo.isWindows) return _installWindows();
-    if (PlatformInfo.isMacOS) return _openMacDownload();
+    final browser = _browserUpdater;
+    if (browser != null) return _openInBrowser(browser);
     setState(() {
       _error = null;
       _progress = 0;
@@ -130,7 +139,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
               Text('Updates', style: AppText.heading),
               const SizedBox(height: 4),
               Text(
-                'Checks github.com/${PlatformInfo.isMacOS ? MacUpdater.repo : Updater.repo}. Nothing else is sent.',
+                'Checks github.com/${_browserUpdater != null ? BrowserDownloadUpdater.repo : Updater.repo}. Nothing else is sent.',
                 style: AppText.secondary,
               ),
               const SizedBox(height: 16),
@@ -176,14 +185,16 @@ class _UpdateSheetState extends State<_UpdateSheet> {
                         ? 'No Windows download in that release.'
                         : PlatformInfo.isMacOS
                         ? 'No Mac download in that release.'
+                        : PlatformInfo.isLinux
+                        ? 'No Linux download in that release.'
                         : 'No download for this phone in that release.',
                     style: AppText.secondary,
                   )
-                else if (PlatformInfo.isMacOS)
+                else if (_browserUpdater != null)
                   FilledButton.icon(
                     onPressed: _install,
                     icon: const Icon(Icons.open_in_new),
-                    label: Text(_macOpened ? 'Download again' : 'Download in browser'),
+                    label: Text(_browserOpened ? 'Download again' : 'Download in browser'),
                   )
                 else
                   FilledButton.icon(
@@ -199,6 +210,9 @@ class _UpdateSheetState extends State<_UpdateSheet> {
                       : PlatformInfo.isMacOS
                       ? 'Your contacts are kept. Quit CardKeep, unzip the download and drag CardKeep into '
                             'Applications, replacing the old one. The first time, Control-click it and choose Open.'
+                      : PlatformInfo.isLinux
+                      ? 'Your contacts are kept. Quit CardKeep, unpack the download over the old CardKeep folder '
+                            'and run ./install.sh again.'
                       : 'Your contacts are kept. Android asks you to confirm the install.',
                   style: AppText.secondary,
                 ),

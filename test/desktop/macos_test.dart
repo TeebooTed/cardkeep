@@ -8,7 +8,7 @@ import 'package:card_organizer/core/update/updater.dart';
 import 'package:card_organizer/features/desktop/desktop_intents.dart';
 import 'package:card_organizer/features/settings/settings_screen.dart';
 import 'package:card_organizer/features/settings/update_sheet.dart';
-import 'package:card_organizer/features/sync/webcam/mac_webcam_source.dart';
+import 'package:card_organizer/features/sync/webcam/native_webcam_source.dart';
 import 'package:card_organizer/features/sync/webcam/webcam_qr_dialog.dart';
 import 'package:card_organizer/features/sync/webcam/webcam_source.dart';
 import 'package:flutter/material.dart';
@@ -232,8 +232,8 @@ void main() {
     });
   });
 
-  group('MacWebcamSource', () {
-    const channel = MacWebcamSource.channel;
+  group('NativeWebcamSource', () {
+    const channel = NativeWebcamSource.channel;
     final calls = <String>[];
     late Object? Function(MethodCall call) answer;
 
@@ -258,7 +258,7 @@ void main() {
         'frame' => jpeg,
         _ => null,
       };
-      final cam = MacWebcamSource();
+      final cam = NativeWebcamSource();
       expect(await cam.open(), WebcamOpen.ready);
       expect(await cam.captureFrame(), jpeg);
       await cam.close();
@@ -275,10 +275,10 @@ void main() {
         ('something new', WebcamOpen.busy),
       ]) {
         answer = (_) => said;
-        expect(await MacWebcamSource().open(), want, reason: said);
+        expect(await NativeWebcamSource().open(), want, reason: said);
       }
       answer = (_) => throw PlatformException(code: 'avfoundation', message: 'in use');
-      final cam = MacWebcamSource();
+      final cam = NativeWebcamSource();
       expect(await cam.open(), WebcamOpen.busy);
       expect(cam.detail, 'in use');
       expect(await cam.captureFrame(), isNull, reason: 'never opened');
@@ -286,14 +286,14 @@ void main() {
 
     test('a build without the native camera reads as no camera', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
-      expect(await MacWebcamSource().open(), WebcamOpen.none);
+      expect(await NativeWebcamSource().open(), WebcamOpen.none);
     });
 
     test('the dialog uses it on a Mac and the camera plugin elsewhere', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       PlatformInfo.override = AppPlatform.macos;
-      expect(container.read(webcamSourceFactoryProvider)(), isA<MacWebcamSource>());
+      expect(container.read(webcamSourceFactoryProvider)(), isA<NativeWebcamSource>());
       final other = ProviderContainer();
       addTearDown(other.dispose);
       PlatformInfo.override = AppPlatform.windows;

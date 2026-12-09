@@ -16,6 +16,15 @@ All notable changes to CardKeep. Format: [Keep a Changelog](https://keepachangel
 - The app is sandboxed with only outgoing network (sync, update check), the camera and files you choose. Contacts live in `~/Library/Containers/com.axialforge.cardkeep`.
 - Releases carry `CardKeep-<version>-macos.zip` with `SHA256SUMS-macos.txt` and a `README-MACOS.txt`; built by `.github/workflows/macos.yml`, which also builds a test zip on pull requests and on **Run workflow**.
 
+**Linux app**
+
+- **CardKeep for Linux**: the desktop app runs on 64-bit Linux with GTK 3, with the same two-pane layout, Sync with phone, drag-and-drop, import and export as on Windows and the Mac.
+- **Scan with webcam** on Linux reads the pairing QR through a small V4L2 camera in the app, sharing the Mac's `cardkeep/webcam` channel. It takes YUYV (nearly every webcam) and falls back to MJPEG, putting back the Huffman tables many webcams leave out. If the camera is refused, it says to join the video group.
+- The library lives in `~/.local/share/com.axialforge.cardkeep`, not loose in `~/Documents`.
+- Addresses open in **OpenStreetMap** in the browser (most Linux desktops have no handler for `geo:` links).
+- **Updates on Linux**: Settings, Updates, **Check for updates** opens the new archive's download; unpack it over the old folder.
+- Releases carry `CardKeep-<version>-linux-x64.tar.gz` with `SHA256SUMS-linux.txt`. The archive has `install.sh` (adds CardKeep to your application menu, no root; `--remove` takes it out) and `README-LINUX.txt`. Built and smoke-tested by `.github/workflows/linux.yml`.
+
 ### Fixed
 
 - `pubspec.lock` pointed `flutter_local_notifications_windows` at a local stub folder outside the repository; it is back on the pub.dev package.

@@ -1,0 +1,95 @@
+name: Linux
+on:
+  # A version tag builds CardKeep-<ver>-linux-x64.tar.gz and attaches it to that release.
+  push:
+    tags: ['v*.*.*']
+  # Pull requests and Actions > Linux > Run workflow build the app and keep the archive as
+  # an artifact to try. They make no release.
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    # The oldest supported runner, so the app runs on systems with an older glibc too.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.0
+          channel: stable
+          cache: true
+      - name: Version
+        id: ver
+        run: |
+          v=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != pubspec $v"; exit 1; }
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      # GTK for the runner, V4L2 headers for the webcam, CMake/Ninja for OpenCV, Xvfb for the smoke test.
+      - name: Build tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev xvfb shellcheck desktop-file-utils
+      - run: flutter config --enable-linux-desktop
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - name: Desktop tests
+        run: flutter test test/desktop test/update
+      - name: The installer script is clean
+        run: shellcheck linux/packaging/install.sh
+      - name: Build the Linux app
+        run: flutter build linux --release
+      - name: Pack the app with its read-me, installer and checksum
+        run: |
+          v='${{ steps.ver.outputs.version }}'
+          mkdir -p stage dist
+          cp -r build/linux/x64/release/bundle stage/CardKeep
+          cp linux/packaging/install.sh linux/packaging/README-LINUX.txt stage/CardKeep/
+          chmod +x stage/CardKeep/install.sh stage/CardKeep/cardkeep
+          tar -C stage -czf "dist/CardKeep-$v-linux-x64.tar.gz" CardKeep
+          (cd dist && sha256sum "CardKeep-$v-linux-x64.tar.gz" > SHA256SUMS-linux.txt)
+          echo "Archive: $(du -h "dist/CardKeep-$v-linux-x64.tar.gz" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the archive (files, checksum, libraries, menu entry)
+        run: |
+          v='${{ steps.ver.outputs.version }}'
+          (cd dist && sha256sum -c SHA256SUMS-linux.txt)
+          rm -rf check && mkdir check && tar -C check -xzf "dist/CardKeep-$v-linux-x64.tar.gz"
+          for f in cardkeep install.sh README-LINUX.txt data/cardkeep.png data/icudtl.dat lib/libapp.so lib/libflutter_linux_gtk.so; do
+            test -e "check/CardKeep/$f" || { echo "the archive is missing $f"; exit 1; }
+          done
+          if ldd check/CardKeep/cardkeep check/CardKeep/lib/*.so | grep 'not found'; then exit 1; fi
+          HOME="$PWD/check/home" sh check/CardKeep/install.sh
+          desktop-file-validate check/home/.local/share/applications/com.axialforge.cardkeep.desktop
+      - name: Smoke test, start the app for 10 seconds
+        run: |
+          export HOME="$PWD/check/home" LIBGL_ALWAYS_SOFTWARE=1
+          xvfb-run -a -s '-screen 0 1400x900x24' sh -c '
+            ./check/CardKeep/cardkeep & pid=$!
+            sleep 10
+            if kill -0 $pid 2>/dev/null; then kill $pid; exit 0; fi
+            wait $pid; echo "CardKeep stopped within 10 s (exit code $?)"; exit 1'
+          test -f check/home/.local/share/com.axialforge.cardkeep/card_organizer.sqlite
+          echo 'Smoke test: CardKeep ran for 10 s and made its library in ~/.local/share.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: CardKeep-${{ steps.ver.outputs.version }}-linux-x64
+          path: dist/
+      - name: Release notes from CHANGELOG
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          awk -v v="$v" '/^## \[/{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        if: ${{ github.event_name == 'push' }}
+        with:
+          body_path: notes.md
+          files: |
+            dist/CardKeep-*-linux-x64.tar.gz
+            dist/SHA256SUMS-linux.txt

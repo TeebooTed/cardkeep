@@ -7,13 +7,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/theme.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/qr/frame_reader.dart';
-import 'mac_webcam_source.dart';
+import 'native_webcam_source.dart';
 import 'webcam_scan.dart';
 import 'webcam_source.dart';
 
 /// Builds the webcam. Tests replace it with a fake.
 final webcamSourceFactoryProvider = Provider<WebcamSource Function()>(
-  (ref) => PlatformInfo.isMacOS ? MacWebcamSource.new : CameraWebcamSource.new,
+  (ref) => PlatformInfo.isMacOS || PlatformInfo.isLinux ? NativeWebcamSource.new : CameraWebcamSource.new,
 );
 
 /// How the webcam dialog ended.
@@ -176,7 +176,8 @@ class _WebcamQrDialogState extends State<WebcamQrDialog> {
                 runSpacing: 8,
                 alignment: WrapAlignment.end,
                 children: [
-                  if (s.phase == WebcamScanPhase.denied)
+                  // Linux has no camera privacy page to open: the message says what to do.
+                  if (s.phase == WebcamScanPhase.denied && !PlatformInfo.isLinux)
                     OutlinedButton(
                       onPressed: widget.openCameraSettings ?? _openCameraSettings,
                       child: const Text('Open camera settings'),
@@ -228,13 +229,18 @@ class _WebcamQrDialogState extends State<WebcamQrDialog> {
       'No camera found on this ${PlatformInfo.computerName}. Plug in a webcam and try again, or choose Paste '
           'instead and paste the code text from the phone.',
     WebcamScanPhase.denied =>
-      PlatformInfo.isMacOS
+      PlatformInfo.isLinux
+          ? 'CardKeep may not use the camera. Add yourself to the video group (sudo usermod -aG video \$USER), '
+                'log out and back in, then try again.'
+          : PlatformInfo.isMacOS
           ? 'macOS is not letting CardKeep use the camera. Open camera settings, turn on CardKeep under Camera, '
                 'then try again.'
           : 'Windows is not letting CardKeep use the camera. Open camera settings and turn on "Let desktop apps '
                 'access your camera", then try again.',
     WebcamScanPhase.busy =>
-      PlatformInfo.isMacOS
+      PlatformInfo.isLinux
+          ? 'The camera is busy or did not start. Close other apps that use it (Cheese, Zoom, a browser call) and try again.'
+          : PlatformInfo.isMacOS
           ? 'The camera is busy or did not start. Close other apps that use it (FaceTime, Zoom, Photo Booth) and try again.'
           : 'The camera is busy or did not start. Close other apps that use it (Teams, Zoom, the Camera app) and try again.',
     WebcamScanPhase.notCardKeep =>

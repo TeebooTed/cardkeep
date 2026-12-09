@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../app/providers.dart';
 import '../../core/demo/demo_data.dart';
+import '../../core/platform/app_dirs.dart';
 import '../tags/tags_screen.dart';
 import 'permission_service.dart';
 
@@ -33,7 +33,7 @@ final coachForceProvider = NotifierProvider<CoachForce, String?>(CoachForce.new)
 /// no documents folder).
 final appFolderLabelProvider = FutureProvider<String>((ref) async {
   try {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = await appDataDirectory();
     return dir.path;
   } catch (_) {
     return "CardKeep's private storage";

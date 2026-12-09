@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// What the app is running on, in the few ways that matter here. Tests set
 /// [override] instead of the real platform.
-enum AppPlatform { android, ios, windows, macos, other }
+enum AppPlatform { android, ios, windows, macos, linux, other }
 
 class PlatformInfo {
   PlatformInfo._();
@@ -20,18 +20,21 @@ class PlatformInfo {
       TargetPlatform.iOS => AppPlatform.ios,
       TargetPlatform.windows => AppPlatform.windows,
       TargetPlatform.macOS => AppPlatform.macos,
+      TargetPlatform.linux => AppPlatform.linux,
       _ => AppPlatform.other,
     };
   }
 
-  /// The desktop app (the one that syncs with the phone): Windows or Mac.
-  static bool get isDesktop => isWindows || isMacOS;
+  /// The desktop app (the one that syncs with the phone): Windows, Mac or Linux.
+  static bool get isDesktop => isWindows || isMacOS || isLinux;
   static bool get isWindows => current == AppPlatform.windows;
   static bool get isMacOS => current == AppPlatform.macos;
+  static bool get isLinux => current == AppPlatform.linux;
   static bool get isAndroid => current == AppPlatform.android;
   static bool get isPhone => current == AppPlatform.android || current == AppPlatform.ios;
 
-  /// What the desktop is called in the app's wording: "this Mac" or "this PC".
+  /// What the desktop is called in the app's wording: "this Mac", or "this PC" on
+  /// Windows and Linux.
   static String get computerName => isMacOS ? 'Mac' : 'PC';
 
   /// Scanning needs the camera and on-phone text reading (ML Kit): phones only.
@@ -49,7 +52,8 @@ class PlatformInfo {
   /// The phone installs a new APK; the Windows app swaps in a new folder (WindowsUpdater).
   static bool get canSelfUpdate => isAndroid || isWindows;
 
-  /// The Mac checks GitHub for a newer version and opens its download; it does not
-  /// replace itself (MacUpdater). Everything that self-updates can check too.
-  static bool get canCheckUpdates => canSelfUpdate || isMacOS;
+  /// The Mac and Linux apps check GitHub for a newer version and open its download;
+  /// they do not replace themselves (MacUpdater, LinuxUpdater). Everything that
+  /// self-updates can check too.
+  static bool get canCheckUpdates => canSelfUpdate || isMacOS || isLinux;
 }

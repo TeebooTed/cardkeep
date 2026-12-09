@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/drawer.dart';
@@ -20,6 +19,7 @@ import '../../app/widgets.dart';
 import '../../core/db/database.dart';
 import '../../core/db/pre_upgrade_copy.dart';
 import '../../core/dupes/duplicates_repository.dart';
+import '../../core/platform/app_dirs.dart';
 import '../../core/storage/storage_errors.dart';
 import '../../core/tags/tags_repository.dart';
 import '../../core/transfer/backup.dart';
@@ -42,7 +42,7 @@ final transferRepoProvider = Provider((ref) {
 });
 
 final backupsProvider = FutureProvider<Backups>(
-  (ref) async => Backups(ref.watch(databaseProvider), await getApplicationDocumentsDirectory()),
+  (ref) async => Backups(ref.watch(databaseProvider), await appDataDirectory()),
 );
 
 /// Share sheet, or "Save to…" through Android's file picker (S13.3).

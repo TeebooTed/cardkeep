@@ -1,8 +1,8 @@
 # CardKeep
 
-> **This is the macOS fork of [AxialForge/cardkeep](https://github.com/AxialForge/cardkeep).** It adds a Mac
-> desktop app next to the Android, iOS and Windows ones; Mac builds are published on
-> [this fork's releases](https://github.com/TeebooTed/cardkeep/releases). See *Install (Mac)* below.
+> **This is a fork of [AxialForge/cardkeep](https://github.com/AxialForge/cardkeep) that adds Mac and Linux desktop
+> apps** next to the Android, iOS and Windows ones. Mac and Linux builds are published on
+> [this fork's releases](https://github.com/TeebooTed/cardkeep/releases). See *Install (Mac)* and *Install (Linux)* below.
 
 <img src="docs/images/icon.png" width="96" align="right" alt="CardKeep icon">
 
@@ -100,6 +100,21 @@ sandbox that allows only outgoing connections, the camera and files you pick. It
 updates* shows what's new and opens the download in your browser. `SHA256SUMS-macos.txt` checks the zip, and
 `README-MACOS.txt` in the zip covers the rest.
 
+## Install (Linux)
+
+1. From [this fork's releases](https://github.com/TeebooTed/cardkeep/releases/latest) download
+   `CardKeep-<version>-linux-x64.tar.gz` and unpack it into a folder of its own:
+   `mkdir -p ~/Apps && tar -xzf CardKeep-*-linux-x64.tar.gz -C ~/Apps`. It needs 64-bit Linux with GTK 3
+   (Ubuntu 22.04 or newer, Debian 12, Fedora 38 and the like); no root.
+2. Run `~/Apps/CardKeep/cardkeep`, or run `~/Apps/CardKeep/install.sh` once to add it to your application menu.
+3. Pair with the phone the same way as on Windows: *Sync with phone*, then *Scan with webcam* or paste the code.
+
+The Linux app has the desktop layout with Ctrl+F / Ctrl+N / Ctrl+S, and addresses open in OpenStreetMap. The webcam
+scanner reads any V4L2 camera (if it says it may not use the camera, `sudo usermod -aG video $USER` and log in again).
+Your library lives in `~/.local/share/com.axialforge.cardkeep`. *Check for updates* opens the new archive in your
+browser; unpack it over the old folder. `SHA256SUMS-linux.txt` checks the archive, and `README-LINUX.txt` in it covers
+the rest.
+
 Each release also lists `SHA256SUMS.txt` to check a download. The full guide (permissions, backups before changing
 phones, building from source) is the Install Manual in [docs/manual/install-manual.md](docs/manual/install-manual.md);
 how to use every screen is in the [User Manual](docs/manual/user-manual.md).
@@ -149,3 +164,8 @@ or in the Visual Studio Installer → Modify → Individual components.
 (`brew install cmake ninja`). The first build compiles OpenCV for both Mac CPUs and takes a while. CI builds and zips it on
 `macos-15` ([.github/workflows/macos.yml](.github/workflows/macos.yml)); *Actions → macOS → Run workflow* makes a test
 zip from any branch.
+
+**Linux app:** `flutter run -d linux` / `flutter build linux --release` (the app is
+`build/linux/x64/release/bundle/cardkeep`). Needs `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev`. CI
+builds, packs and smoke-tests it on `ubuntu-22.04` ([.github/workflows/linux.yml](.github/workflows/linux.yml)), the
+oldest runner, so the archive also runs on older glibc.

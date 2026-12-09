@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../app/providers.dart';
+import '../../core/platform/app_dirs.dart';
 import '../../core/sync/image_blobs.dart';
 import '../../core/sync/net/device_certificate.dart';
 import '../../core/sync/net/pairing.dart';
@@ -127,7 +127,7 @@ class SyncHostController extends Notifier<SyncHostState> {
     try {
       final engine = await ref.read(syncEngineProvider.future);
       final blobs = await ref.read(syncBlobsProvider.future);
-      final docs = await (overrides?.certificateDir ?? getApplicationDocumentsDirectory)();
+      final docs = await (overrides?.certificateDir ?? appDataDirectory)();
       final cert = await CertificateStore(docs).loadOrCreate();
       final server = SyncServer(
         engine: engine,

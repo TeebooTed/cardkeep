@@ -22,7 +22,11 @@ final syncClientProvider = FutureProvider<SyncClient>((ref) async {
     blobSink: blobs,
     store: DbHostCredentialStore(ref.watch(databaseProvider)),
     deviceName: 'CardKeep on ${_pcName()}',
-    platform: PlatformInfo.isMacOS ? 'macos' : 'windows',
+    platform: switch (PlatformInfo.current) {
+      AppPlatform.macos => 'macos',
+      AppPlatform.linux => 'linux',
+      _ => 'windows',
+    },
   );
 });
 
