@@ -174,6 +174,8 @@ class SettingsRepository {
   static const _onboardingVersion = 'onboarding_version';
   static const _whatsNew = 'whats_new_seen';
   static const _windowBounds = 'window.bounds';
+  static const _cardFolder = 'card_folder';
+  static const _cardFolderSeen = 'card_folder.seen';
   static const _syncAuto = 'sync.auto_minutes';
   static const _tipsOn = 'tips_enabled';
   static const _tipsSeen = 'tips_seen';
@@ -193,6 +195,22 @@ class SettingsRepository {
   /// The Windows window's place and size, as written by WindowBounds.encode.
   Future<String?> windowBounds() => _get(_windowBounds);
   Future<void> setWindowBounds(String v) => _set(_windowBounds, v);
+
+  /// Desktop: the card photo folder CardKeep reads, as JSON `{path, bookmark?}`
+  /// (the bookmark reopens it in the Mac sandbox), or null when none is chosen.
+  Future<String?> cardFolder() async => _blankIsNull(await _get(_cardFolder));
+  Stream<String?> watchCardFolder() => _watch(_cardFolder).map(_blankIsNull);
+  Future<void> setCardFolder(String? json) => json == null ? _clear(_cardFolder) : _set(_cardFolder, json);
+
+  /// Desktop: the photos in the card folder already read, as a JSON list of
+  /// `name|size|modified` keys, so each photo is read once.
+  Future<String?> cardFolderSeen() async => _blankIsNull(await _get(_cardFolderSeen));
+  Future<void> setCardFolderSeen(String json) => _set(_cardFolderSeen, json);
+  Future<void> clearCardFolderSeen() => _clear(_cardFolderSeen);
+
+  /// An unset value is stored empty rather than deleted.
+  Future<void> _clear(String key) => _set(key, '');
+  static String? _blankIsNull(String? v) => v == null || v.isEmpty ? null : v;
 
   /// Windows app: minutes between automatic syncs with the phone (0 = only when asked).
   Future<int> syncAutoMinutes() async => int.tryParse(await _get(_syncAuto) ?? '') ?? 10;

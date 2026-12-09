@@ -18,6 +18,7 @@ import '../../core/db/tables.dart';
 import '../../core/platform/platform_info.dart';
 import '../../core/tags/tags_repository.dart';
 import '../../core/vcard/vcard.dart';
+import '../desktop/card_folder.dart';
 import '../desktop/desktop_actions.dart';
 import '../desktop/desktop_home.dart';
 import '../desktop/desktop_providers.dart';
@@ -179,17 +180,31 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
               subtitle: Text('From your gallery'),
             ),
           )
-        else
-          const PopupMenuItem(
+        else ...[
+          if (ref.read(canReadCardsProvider))
+            const PopupMenuItem(
+              value: 'card-folder',
+              child: ListTile(
+                leading: Icon(Icons.drive_folder_upload_outlined),
+                title: Text('Card photo folder…'),
+                subtitle: Text('Reads the cards in it, and new ones as they arrive'),
+              ),
+            ),
+          PopupMenuItem(
             value: 'folder',
             child: ListTile(
-              leading: Icon(Icons.folder_open_outlined),
-              title: Text('Import card images from a folder'),
-              subtitle: Text('Photos go to the Review queue'),
+              leading: const Icon(Icons.folder_open_outlined),
+              title: const Text('Import card images from a folder'),
+              subtitle: Text(ref.read(canReadCardsProvider) ? 'Reads them once' : 'Photos go to the Review queue'),
             ),
           ),
+        ],
       ],
     );
+    if (choice == 'card-folder') {
+      await chooseCardFolder(ref);
+      return;
+    }
     if (choice == 'folder') {
       final line = await importCardFolder(ref);
       if (line != null && mounted) showMessage(context, line);
@@ -489,35 +504,60 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     return _emptyLibrary();
   }
 
-  Widget _emptyLibrary() => EmptyState(
-    icon: Icons.contacts_outlined,
-    title: 'No contacts yet',
-    message: PlatformInfo.canScan
-        ? 'Scan a business card, or add someone by hand.'
-        : 'Add someone by hand, drop a contact file here, or sync with your phone.',
-    action: Column(
-      children: [
-        if (PlatformInfo.canScan)
-          FilledButton.icon(
-            onPressed: () => context.push('/scan'),
-            icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('Scan a card'),
-          )
-        else
-          FilledButton.icon(
-            onPressed: () => context.push('/sync'),
-            icon: const Icon(Icons.sync_alt),
-            label: const Text('Sync with phone'),
+  Widget _emptyLibrary() {
+    // A desktop that reads cards itself (Mac, Linux) starts from a folder of card
+    // photos; the phone is an extra, not a requirement.
+    final readsCards = !PlatformInfo.canScan && ref.watch(canReadCardsProvider);
+    final folder = readsCards ? ref.watch(cardFolderProvider) : null;
+    return EmptyState(
+      icon: Icons.contacts_outlined,
+      title: 'No contacts yet',
+      message: PlatformInfo.canScan
+          ? 'Scan a business card, or add someone by hand.'
+          : folder?.summary ??
+                (readsCards
+                    ? 'Choose the folder your card photos go into and CardKeep reads every card in it, and new ones '
+                          'as they arrive. Or drop card photos or a contact file here.'
+                    : 'Add someone by hand, drop a contact file here, or sync with your phone.'),
+      action: Column(
+        children: [
+          if (PlatformInfo.canScan)
+            FilledButton.icon(
+              onPressed: () => context.push('/scan'),
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: const Text('Scan a card'),
+            )
+          else if (readsCards) ...[
+            if (folder?.phase == CardFolderPhase.reading)
+              const SizedBox(width: 220, child: LinearProgressIndicator())
+            else
+              FilledButton.icon(
+                onPressed: () => chooseCardFolder(ref),
+                icon: const Icon(Icons.drive_folder_upload_outlined),
+                label: Text(folder?.path == null ? 'Choose a card photo folder' : 'Choose another folder'),
+              ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () => context.push('/sync'),
+              icon: const Icon(Icons.sync_alt),
+              label: const Text('Sync with phone'),
+            ),
+          ] else
+            FilledButton.icon(
+              onPressed: () => context.push('/sync'),
+              icon: const Icon(Icons.sync_alt),
+              label: const Text('Sync with phone'),
+            ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => context.push('/contact/new'),
+            icon: const Icon(Icons.person_add_alt_1_outlined),
+            label: const Text('Add by hand'),
           ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: () => context.push('/contact/new'),
-          icon: const Icon(Icons.person_add_alt_1_outlined),
-          label: const Text('Add by hand'),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   String _section(ContactSummary c, ContactSort sort) {
     switch (sort) {

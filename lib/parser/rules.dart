@@ -150,6 +150,25 @@ const _titleWords = [
   'superintendent',
   'estimator',
   'agent',
+  // Professions (singular only, so a firm such as "Harbor Advisors" stays a company).
+  'attorney',
+  'lawyer',
+  'counsel',
+  'paralegal',
+  'accountant',
+  'cpa',
+  'advisor',
+  'adviser',
+  'broker',
+  'realtor',
+  'physician',
+  'nurse',
+  'dentist',
+  'pharmacist',
+  'therapist',
+  'professor',
+  'editor',
+  'producer',
 ];
 final _titleRe = RegExp('\\b(${_titleWords.map(RegExp.escape).join('|')})\\b', caseSensitive: false);
 
@@ -541,17 +560,23 @@ ParsedCard parseCard(OcrPage page, {String region = 'US'}) {
     final isTallest = best.src.height >= tallest * 0.9;
     // A name that also appears in the email local part is near-certain.
     final inEmail = bestInEmail;
-    card.name = ParsedField(
-      _titleCase(bestName!),
-      best.score(
-        inEmail
-            ? 0.95
-            : isTallest
-            ? 0.85
-            : 0.65,
-        cross: inEmail ? 1 : (isTallest ? 0.8 : 0.5),
-      ),
-    );
+    // One letter off a word of the email ("Flena" beside elena@): the reader
+    // misread a letter. Take the email's spelling, but leave the name to be
+    // checked: the two disagree, so it must never save itself unseen.
+    final fixed = inEmail ? null : nameSpelledByEmail(bestName!, local);
+    card.name = fixed != null
+        ? ParsedField(_titleCase(fixed), reviewThreshold - 0.05)
+        : ParsedField(
+            _titleCase(bestName!),
+            best.score(
+              inEmail
+                  ? 0.95
+                  : isTallest
+                  ? 0.85
+                  : 0.65,
+              cross: inEmail ? 1 : (isTallest ? 0.8 : 0.5),
+            ),
+          );
     if (bestSuffix!.isNotEmpty) card.suffix = ParsedField(bestSuffix, 0.9);
     best.used = true;
   } else {
@@ -904,4 +929,36 @@ String titleCaseCompany(String s) {
         return _caseToken(w);
       }(),
   ].join(' ');
+}
+
+/// [name] with a word the reader got one letter wrong put right from the email's
+/// local part ("Flena Vasquez" + elena@ -> "Elena Vasquez"), or null when no word
+/// is one letter off a word of the email. Only same-length words of 3+ letters
+/// with exactly one different letter count, so a different name stays as printed.
+String? nameSpelledByEmail(String name, String emailLocal) {
+  final emailWords = emailLocal.toLowerCase().split(RegExp(r'[._\-+0-9]+')).where((w) => w.length >= 3).toSet();
+  if (emailWords.isEmpty) return null;
+  var changed = false;
+  final words = name.split(' ');
+  for (var i = 0; i < words.length; i++) {
+    final w = words[i];
+    final lower = w.toLowerCase();
+    if (lower.length < 3 || emailWords.contains(lower)) continue;
+    for (final e in emailWords) {
+      if (e.length != lower.length) continue;
+      var diff = 0;
+      for (var k = 0; k < e.length && diff < 2; k++) {
+        if (e.codeUnitAt(k) != lower.codeUnitAt(k)) diff++;
+      }
+      if (diff != 1) continue;
+      // Keep the printed capitals: "FLENA" -> "ELENA", "Flena" -> "Elena".
+      words[i] = String.fromCharCodes([
+        for (var k = 0; k < e.length; k++)
+          w[k] == w[k].toUpperCase() && w[k] != w[k].toLowerCase() ? e[k].toUpperCase().codeUnitAt(0) : e.codeUnitAt(k),
+      ]);
+      changed = true;
+      break;
+    }
+  }
+  return changed ? words.join(' ') : null;
 }

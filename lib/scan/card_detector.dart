@@ -329,9 +329,10 @@ cv.Mat _warp(cv.Mat src, Quad q, {int? longEdge, ({int width, int height})? size
 const originalLongEdge = 2000;
 
 /// Re-encodes a photo without EXIF (OpenCV applies the orientation on decode
-/// and writes none), at most [originalLongEdge] px. Returns the clean JPEG and
-/// the decoded colour image the cards are cut from.
-({Uint8List jpeg, cv.Mat color}) _cleanOriginal(Uint8List jpeg) {
+/// and writes none), at most [originalLongEdge] px. Returns the clean JPEG, the
+/// decoded colour image the cards are cut from, and how many source pixels each
+/// of its pixels stands for (1 when the photo was not shrunk).
+({Uint8List jpeg, cv.Mat color, double sourceScale}) _cleanOriginal(Uint8List jpeg) {
   var color = cv.imdecode(jpeg, cv.IMREAD_COLOR);
   if (color.isEmpty) throw const FormatException('Not an image');
   final scale = originalLongEdge / math.max(color.cols, color.rows);
@@ -344,7 +345,7 @@ const originalLongEdge = 2000;
     color = small;
   }
   final (_, enc) = cv.imencode('.jpg', color, params: cv.VecI32.fromList([cv.IMWRITE_JPEG_QUALITY, 85]));
-  return (jpeg: enc, color: color);
+  return (jpeg: enc, color: color, sourceScale: scale < 1 ? 1 / scale : 1.0);
 }
 
 /// Processes a still photo: cleans the original, finds every card (one, or a
@@ -362,6 +363,13 @@ const originalLongEdge = 2000;
   /// live outline of a single scan) and is mapped into the photo here.
   ({int width, int height})? fallbackFrame,
   ({int dx, int dy, int width, int height})? source,
+
+  /// A photo from a file (folder import, drag and drop) rather than the live
+  /// camera: whether the card is big enough is judged on the photo's own
+  /// resolution. There is no "move closer" for a photo already taken, and a card
+  /// lying on a desk with room around it fills far less of the shrunk copy than a
+  /// guided capture does, though it has plenty of pixels to read.
+  bool fromFile = false,
 }) {
   final clean = _cleanOriginal(jpeg);
   final color = clean.color;
@@ -442,6 +450,7 @@ const originalLongEdge = 2000;
         src?.width ?? color.cols,
         src?.height ?? color.rows,
         manual: manual && corners == null,
+        sourceScale: fromFile ? clean.sourceScale : 1.0,
       );
       final (_, rectJpg) = cv.imencode('.jpg', rect, params: cv.VecI32.fromList([cv.IMWRITE_JPEG_QUALITY, 85]));
       final tScale = 400 / math.max(rect.cols, rect.rows);
@@ -508,7 +517,15 @@ int pickBestStill(List<Uint8List> jpegs) {
   return best;
 }
 
-FrameMetrics _measureRectified(cv.Mat rectGray, Quad q, double frameArea, int w, int h, {required bool manual}) {
+FrameMetrics _measureRectified(
+  cv.Mat rectGray,
+  Quad q,
+  double frameArea,
+  int w,
+  int h, {
+  required bool manual,
+  double sourceScale = 1.0,
+}) {
   final scale = 1000 / math.max(rectGray.cols, rectGray.rows);
   final norm = cv.resize(rectGray, (
     (rectGray.cols * scale).round(),
@@ -523,7 +540,8 @@ FrameMetrics _measureRectified(cv.Mat rectGray, Quad q, double frameArea, int w,
     cardCutOff: !manual && q.corners.any((p) => p.x < edge || p.y < edge || p.x > w - edge || p.y > h - edge),
     // A still is judged on resolution, not framing: big enough when the card
     // reaches the 1400 px gate without upscaling.
-    sizeRatio: q.longSide / Gates.minRectifiedLong * Gates.minSizeRatio,
+    // [sourceScale] > 1 measures a photo from a file at its own resolution.
+    sizeRatio: q.longSide * sourceScale / Gates.minRectifiedLong * Gates.minSizeRatio,
     sharpness: std.val1 * std.val1,
     glare: glare,
     specular: specular,

@@ -8,8 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/providers.dart';
 import '../../core/transfer/csv_import.dart';
 import '../../scan/scan_worker.dart';
+import 'card_folder.dart';
 import 'drop_classifier.dart';
 
 /// The card photos in [paths] (jpg, png...), in order.
@@ -18,15 +20,20 @@ List<String> imagePaths(Iterable<String> paths) => [
     if (classifyDrop(f) == DropKind.image) f,
 ];
 
-/// Puts card photos in the Review queue. This PC cannot read the text on them
-/// (the reader is on the phone), so each arrives as a photo to fill in by hand.
+/// Reads card photos the way the phone reads a capture: each card is found,
+/// straightened and read, then lands in the Review queue (or saves itself to
+/// Contacts when it is clean). Where this computer has no card reader (Windows
+/// for now) each arrives as a photo to fill in by hand. Photos are fed to the
+/// reader a few at a time, so a big drop does not fill the memory.
 /// Returns how many were added.
 Future<int> addCardPhotos(WidgetRef ref, Iterable<String> paths) async {
   var n = 0;
+  final worker = ref.read(scanWorkerProvider.notifier);
   for (final f in imagePaths(paths)) {
     try {
+      await worker.waitForRoom();
       final bytes = await File(f).readAsBytes();
-      await ref.read(scanWorkerProvider.notifier).add(ScanJob(Uint8List.fromList(bytes)));
+      await worker.add(ScanJob(Uint8List.fromList(bytes), fromFile: true));
       n++;
     } on FileSystemException {
       // unreadable file: skip it, the count says how many went in
@@ -52,12 +59,25 @@ Future<String?> importCardFolder(WidgetRef ref) async {
   final found = imagesInFolder(Directory(dir));
   if (found.isEmpty) return 'No card photos (jpg, png) in that folder.';
   final n = await addCardPhotos(ref, found);
-  return _addedLine(n);
+  return _addedLine(ref, n);
 }
 
-String _addedLine(int n) => n == 0
-    ? 'Could not read those photos.'
-    : '$n card photo${n == 1 ? '' : 's'} added to the Review queue. Type each card in by hand: reading card text is a phone feature.';
+/// Chooses the card photo folder CardKeep reads and keeps reading (see
+/// card_folder.dart). Returns false if the user cancelled.
+Future<bool> chooseCardFolder(WidgetRef ref) async {
+  final dir = await FilePicker.getDirectoryPath(dialogTitle: 'Choose the folder your card photos go into');
+  if (dir == null) return false;
+  await ref.read(cardFolderProvider.notifier).choose(dir);
+  return true;
+}
+
+String _addedLine(WidgetRef ref, int n) {
+  if (n == 0) return 'Could not read those photos.';
+  final photos = '$n card photo${n == 1 ? '' : 's'}';
+  return ref.read(canReadCardsProvider)
+      ? 'Reading $photos. Clear cards save to Contacts; the rest wait in the Review queue.'
+      : '$photos added to the Review queue. Type each card in by hand: this computer cannot read card text yet.';
+}
 
 /// What happens when files are dropped on the window: one contact file or
 /// spreadsheet opens its import; card photos go to the queue. Returns a line to show.
@@ -76,7 +96,7 @@ Future<String> handleDroppedFiles(WidgetRef ref, GoRouter router, List<String> p
     return summary;
   }
   final photos = items.where((i) => i.kind == DropKind.image).map((i) => i.path).toList();
-  if (photos.isNotEmpty) return _addedLine(await addCardPhotos(ref, photos));
+  if (photos.isNotEmpty) return _addedLine(ref, await addCardPhotos(ref, photos));
   if (items.any((i) => i.kind == DropKind.backup)) {
     unawaited(router.push('/import'));
     return 'To restore a backup, choose CardKeep backup on this page.';

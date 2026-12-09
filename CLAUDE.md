@@ -206,6 +206,21 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
   Conversions are in `webcam_frames.cc` (YUYV → BMP, MJPEG with the standard Huffman tables put back: Dart's `image`
   decoder throws on a webcam JPEG without them). New runner sources go in `linux/runner/CMakeLists.txt`; the runner is
   built with `-Werror`.
+- **Desktop card reading** (Mac, Linux): `ocrAdapterProvider` gives `VisionOcrAdapter` (`cardkeep/ocr`,
+  `macos/Runner/OcrChannel.swift`) or `TesseractOcrAdapter` (FFI to libtesseract's C API in an isolate,
+  `lib/parser/tesseract_ocr.dart`), and `qrReaderProvider` the pure-Dart `DartQrReader`; only when
+  `PlatformInfo` *and* the real host agree, so tests (target = phone) keep a null reader. The Linux release bundles a
+  lean Tesseract from `linux/packaging/build_tesseract.sh` (Leptonica static, no curl/archive/codecs,
+  `TESSERACT_IMAGEDATA_AS_PIX`); never bundle the distro's libtesseract, which drags in curl, OpenSSL and Kerberos.
+  Test against the bundled one with `LD_LIBRARY_PATH=OUT TESSDATA_PREFIX=OUT/tessdata flutter test ...`.
+- **Card photo folder** (`lib/features/desktop/card_folder.dart`): photos are remembered by `name|size|mtime` in
+  settings (`card_folder.seen`), fresh files wait `settleTime`, the worker is fed through `ScanWorker.waitForRoom()`, and
+  jobs carry `fromFile: true` so the size gate measures the photo's own resolution (a shrunk 2000 px copy made every
+  desk photo "too small"). On the Mac the folder is reopened from a security-scoped bookmark (`cardkeep/folder`,
+  `FolderAccessChannel.swift`, entitlement `files.bookmarks.app-scope`).
+- **Reader version drift**: Tesseract 4.1 (CI's 22.04), 5.3 and 5.5 read borderline letters differently ("Elena" vs
+  "Flena" on the serif fixture). Reading tests assert the *safe* outcome (right name; clean → saved, corrected →
+  waits in Review), not that every card saves itself.
 - **`flutter create` re-resolves packages** even after `git checkout pubspec.lock`: run
   `flutter pub get --enforce-lockfile` afterwards, or builds and analyze use newer packages than the lock.
 
@@ -213,5 +228,7 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
 
 The Mac app on real hardware: the AVFoundation webcam scanner, the sandbox with file import/export and drag-and-drop,
 and the macOS 15 local-network prompt have only been built in CI, not tried on a Mac. The Linux V4L2 scanner with a
-real webcam (the no-camera and permission-denied paths were run under Xvfb), and the Linux app on Wayland. ML Kit per-line confidence on a real phone. Scan thresholds (blur 80, glare 1.5%, 45% frame, 1400 px) are starting
+real webcam (the no-camera and permission-denied paths were run under Xvfb), and the Linux app on Wayland. Apple
+Vision card reading and the Mac folder bookmark (built in CI only). Desktop card reading has been tested on generated
+photos of cards (`test/fixtures/desktop_cards`), not yet on a real folder of phone photos. ML Kit per-line confidence on a real phone. Scan thresholds (blur 80, glare 1.5%, 45% frame, 1400 px) are starting
 values to tune with real cards.

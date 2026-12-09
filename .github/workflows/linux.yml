@@ -37,11 +37,25 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
             libstdc++-12-dev xvfb shellcheck desktop-file-utils
+      # The card reader that ships in the app: Tesseract with Leptonica built in and no
+      # network code (linux/packaging/build_tesseract.sh). A few minutes; cached by the script.
+      - name: Restore the bundled Tesseract
+        id: tess-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/tesseract-bundle
+          key: tesseract-${{ runner.os }}-22.04-${{ hashFiles('linux/packaging/build_tesseract.sh') }}
+      - name: Build the bundled Tesseract
+        if: steps.tess-cache.outputs.cache-hit != 'true'
+        run: sh linux/packaging/build_tesseract.sh ~/tesseract-bundle
       - run: flutter config --enable-linux-desktop
       - run: flutter pub get --enforce-lockfile
       - run: dart run build_runner build --delete-conflicting-outputs
-      - name: Desktop tests
-        run: flutter test test/desktop test/update
+      # The card-reading tests run on the very Tesseract that ships, not a system copy.
+      - name: Desktop and card-reading tests
+        run: |
+          export LD_LIBRARY_PATH="$HOME/tesseract-bundle" TESSDATA_PREFIX="$HOME/tesseract-bundle/tessdata"
+          flutter test test/desktop test/update test/parser test/scan/desktop_reading_test.dart
       - name: The installer script is clean
         run: shellcheck linux/packaging/install.sh
       - name: Build the Linux app
@@ -52,6 +66,9 @@ jobs:
           mkdir -p stage dist
           cp -r build/linux/x64/release/bundle stage/CardKeep
           cp linux/packaging/install.sh linux/packaging/README-LINUX.txt stage/CardKeep/
+          cp ~/tesseract-bundle/libtesseract.so.5 stage/CardKeep/lib/
+          mkdir -p stage/CardKeep/data/tessdata
+          cp ~/tesseract-bundle/tessdata/eng.traineddata stage/CardKeep/data/tessdata/
           chmod +x stage/CardKeep/install.sh stage/CardKeep/cardkeep
           tar -C stage -czf "dist/CardKeep-$v-linux-x64.tar.gz" CardKeep
           (cd dist && sha256sum "CardKeep-$v-linux-x64.tar.gz" > SHA256SUMS-linux.txt)
@@ -61,7 +78,8 @@ jobs:
           v='${{ steps.ver.outputs.version }}'
           (cd dist && sha256sum -c SHA256SUMS-linux.txt)
           rm -rf check && mkdir check && tar -C check -xzf "dist/CardKeep-$v-linux-x64.tar.gz"
-          for f in cardkeep install.sh README-LINUX.txt data/cardkeep.png data/icudtl.dat lib/libapp.so lib/libflutter_linux_gtk.so; do
+          for f in cardkeep install.sh README-LINUX.txt data/cardkeep.png data/icudtl.dat lib/libapp.so lib/libflutter_linux_gtk.so \
+                   lib/libtesseract.so.5 data/tessdata/eng.traineddata; do
             test -e "check/CardKeep/$f" || { echo "the archive is missing $f"; exit 1; }
           done
           if ldd check/CardKeep/cardkeep check/CardKeep/lib/*.so | grep 'not found'; then exit 1; fi
@@ -77,6 +95,25 @@ jobs:
             wait $pid; echo "CardKeep stopped within 10 s (exit code $?)"; exit 1'
           test -f check/home/.local/share/com.axialforge.cardkeep/card_organizer.sqlite
           echo 'Smoke test: CardKeep ran for 10 s and made its library in ~/.local/share.' >> "$GITHUB_STEP_SUMMARY"
+      # No phone: point the packed app at a folder of card photos and check they become contacts.
+      - name: Reads a card photo folder by itself
+        run: |
+          export HOME="$PWD/check/home" LIBGL_ALWAYS_SOFTWARE=1
+          folder="$HOME/Card photos"
+          mkdir -p "$folder"
+          cp test/fixtures/desktop_cards/*.jpg "$folder/"
+          touch -d '2 minutes ago' "$folder"/*.jpg
+          db="$HOME/.local/share/com.axialforge.cardkeep/card_organizer.sqlite"
+          python3 -c "import json,sqlite3,sys,time; c=sqlite3.connect(sys.argv[1]); c.execute('INSERT OR REPLACE INTO app_settings(key,value,updated_at) VALUES (?,?,?)', ('card_folder', json.dumps({'path': sys.argv[2]}), int(time.time()))); c.commit()" "$db" "$folder"
+          xvfb-run -a -s '-screen 0 1400x900x24' sh -c './check/CardKeep/cardkeep & pid=$!; sleep 60; kill $pid'
+          python3 - "$db" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import sqlite3, sys
+          c = sqlite3.connect(sys.argv[1])
+          saved = [r[0] for r in c.execute('SELECT display_name FROM people ORDER BY 1')]
+          waiting = c.execute('SELECT COUNT(*) FROM cards WHERE person_id IS NULL').fetchone()[0]
+          print(f'Card folder: {len(saved)} saved ({", ".join(saved)}), {waiting} waiting in Review')
+          sys.exit(0 if len(saved) >= 3 and len(saved) + waiting == 4 else 1)
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: CardKeep-${{ steps.ver.outputs.version }}-linux-x64

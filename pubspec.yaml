@@ -54,6 +54,8 @@ dependencies:
   screen_retriever: ^0.2.2
   camera_windows: ^0.3.0+1
   zxing2: ^0.2.4
+  # Desktop card reading calls libtesseract (lib/parser/tesseract_ocr.dart).
+  ffi: ^2.2.0
 
 dev_dependencies:
   flutter_test:

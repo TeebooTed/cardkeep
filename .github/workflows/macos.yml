@@ -47,7 +47,7 @@ jobs:
           test -d "$app" || { echo "no $app"; ls build/macos/Build/Products/Release; exit 1; }
           codesign --verify --deep --strict "$app"
           ent=$(codesign -d --entitlements :- "$app" 2>/dev/null)
-          for k in app-sandbox network.client device.camera files.user-selected.read-write; do
+          for k in app-sandbox network.client device.camera files.user-selected.read-write files.bookmarks.app-scope; do
             echo "$ent" | grep -q "com.apple.security.$k" || { echo "missing entitlement $k"; exit 1; }
           done
           if echo "$ent" | grep -q 'com.apple.security.network.server'; then echo 'release build must not listen'; exit 1; fi

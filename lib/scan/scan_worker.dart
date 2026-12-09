@@ -25,6 +25,13 @@ class ScanJob {
   /// Sweep: this is the second try of a card whose first reading was garbled;
   /// whatever it reads is queued.
   final bool lastTry;
+
+  /// A photo from a file (folder, drag and drop), not the camera: judged on its
+  /// own resolution (see processStill's `fromFile`).
+  final bool fromFile;
+
+  /// Told once this capture has been read.
+  final void Function(ScanOutcome outcome)? onDone;
   const ScanJob(
     this.jpeg, {
     this.pile = false,
@@ -33,7 +40,17 @@ class ScanJob {
     this.fallback,
     this.source,
     this.lastTry = false,
+    this.fromFile = false,
+    this.onDone,
   });
+}
+
+/// What one capture came to: cards put in the Review queue, how many of those
+/// saved themselves to Contacts, cards already captured, and whether reading failed.
+class ScanOutcome {
+  final int added, saved, already;
+  final bool failed;
+  const ScanOutcome({this.added = 0, this.saved = 0, this.already = 0, this.failed = false});
 }
 
 class ScanWorkerState {
@@ -81,6 +98,26 @@ class ScanWorker extends Notifier<ScanWorkerState> {
 
   bool get full => _jobs.length >= maxQueued;
 
+  final _room = <Completer<void>>[];
+
+  /// Waits until fewer than [maxQueued] captures are waiting, so a folder of
+  /// hundreds of photos is fed in a few at a time instead of all in memory.
+  Future<void> waitForRoom() async {
+    while (full) {
+      final c = Completer<void>();
+      _room.add(c);
+      await c.future;
+    }
+  }
+
+  void _wakeWaiters() {
+    final waiting = [..._room];
+    _room.clear();
+    for (final c in waiting) {
+      if (!c.isCompleted) c.complete();
+    }
+  }
+
   /// Queues a capture. It is written to pending/ first, so a capture waiting
   /// its turn survives the app being killed (audit MOB-REL-0002).
   Future<void> add(ScanJob job) async {
@@ -95,6 +132,8 @@ class ScanWorker extends Notifier<ScanWorkerState> {
         fallback: job.fallback,
         source: job.source,
         lastTry: job.lastTry,
+        fromFile: job.fromFile,
+        onDone: job.onDone,
       );
     }
     _jobs.add(j);
@@ -118,7 +157,7 @@ class ScanWorker extends Notifier<ScanWorkerState> {
     try {
       while (_jobs.isNotEmpty) {
         final job = _jobs.first;
-        var added = 0, already = 0, empty = 0;
+        var added = 0, already = 0, empty = 0, saved = 0;
         var failed = false, retry = false;
         final madeIds = <String>[];
         try {
@@ -135,6 +174,7 @@ class ScanWorker extends Notifier<ScanWorkerState> {
             fallback: job.fallback,
             source: job.source,
             allTurns: job.tag != null,
+            fromFile: job.fromFile,
           );
           // Sweep: a first reading that is garbage (no contact detail, no
           // believable name) is retaken once instead of queued.
@@ -163,6 +203,7 @@ class ScanWorker extends Notifier<ScanWorkerState> {
             if (autoSave && isCleanCard(side)) {
               final person = await queue.autoSave(id, side, contacts);
               await ref.read(careerRepoProvider).checkNewCard(person);
+              saved++;
             }
             added++;
           }
@@ -183,8 +224,10 @@ class ScanWorker extends Notifier<ScanWorkerState> {
           }
         }
         _jobs.removeAt(0);
+        _wakeWaiters();
         state = ScanWorkerState(_jobs.length, added);
         onJobDone?.call(added, job.pile);
+        job.onDone?.call(ScanOutcome(added: added, saved: saved, already: already, failed: failed));
         if (job.tag case final tag?) {
           if (retry) {
             onSweepRetry?.call(tag);

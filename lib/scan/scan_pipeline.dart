@@ -149,8 +149,8 @@ class ScanPipeline {
   /// Processes one photo. Returns one side per card found (several in pile mode).
   /// The saved capture is removed at the end; callers that store the cards
   /// afterwards use [processKeeping] instead.
-  Future<List<ScannedSide>> process(Uint8List jpeg, {bool pile = false, Quad? corners}) async {
-    final (sides, pending) = await processKeeping(jpeg, pile: pile, corners: corners);
+  Future<List<ScannedSide>> process(Uint8List jpeg, {bool pile = false, Quad? corners, bool fromFile = false}) async {
+    final (sides, pending) = await processKeeping(jpeg, pile: pile, corners: corners, fromFile: fromFile);
     await store.donePending(pending);
     return sides;
   }
@@ -168,9 +168,21 @@ class ScanPipeline {
     ({int width, int height})? fallbackFrame,
     ({int dx, int dy, int width, int height})? source,
     bool allTurns = false,
+
+    /// A photo from a file, not the camera: see [processStill]'s `fromFile`.
+    bool fromFile = false,
   }) async {
     pending ??= await store.savePending(jpeg); // never lose a capture
-    final r = await compute(_processInIsolate, (jpeg, pile, corners, rectified, fallback, source, fallbackFrame));
+    final r = await compute(_processInIsolate, (
+      jpeg,
+      pile,
+      corners,
+      rectified,
+      fallback,
+      source,
+      fallbackFrame,
+      fromFile,
+    ));
     final sides = <ScannedSide>[];
     for (final found in r.cards) {
       var card = found;
@@ -364,7 +376,7 @@ class ScanPipeline {
 }
 
 ({Uint8List original, List<RectifiedCard> cards, int width, int height}) _processInIsolate(
-  (Uint8List, bool, Quad?, bool, Quad?, ({int dx, int dy, int width, int height})?, ({int width, int height})?) a,
+  (Uint8List, bool, Quad?, bool, Quad?, ({int dx, int dy, int width, int height})?, ({int width, int height})?, bool) a,
 ) => processStill(
   a.$1,
   allCards: a.$2,
@@ -373,6 +385,7 @@ class ScanPipeline {
   fallback: a.$5,
   source: a.$6,
   fallbackFrame: a.$7,
+  fromFile: a.$8,
 );
 
 Uint8List _enhance((Uint8List, bool) a) => enhanceForOcr(a.$1, invert: a.$2);

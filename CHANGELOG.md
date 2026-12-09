@@ -6,6 +6,18 @@ All notable changes to CardKeep. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+**No phone needed on the Mac and Linux**
+
+- **Card photo folder**: choose the folder your card photos go into (+, then **Card photo folder…**, or Settings, **Card photos**, or the button on an empty Contacts list). CardKeep reads every card in it the way the phone reads a capture, finding the card, straightening it and reading the text and any QR code, then keeps reading new photos as they arrive, so a phone camera folder synced by Dropbox, Syncthing and the like just works. Clear cards save to Contacts; the rest wait in Review. Each photo is read once, a card already in CardKeep is not added again, a photo still being copied in is left until it settles, and a big folder is fed to the reader a few photos at a time. The folder is remembered (on the Mac with a sandbox bookmark), and Settings shows what the last check found, with **Check now** and **Stop**.
+- **Card reading on the computer**: Apple Vision on the Mac (part of macOS) and Tesseract on Linux, bundled with the app (one library, no network code, about 0.15 s a card). Nothing leaves the computer. Drag-and-drop and **Import card images from a folder** read the cards too. Windows still puts photos in Review to type in.
+- A photo from a file is judged on its own resolution, so a card lying on a desk with room around it is not flagged "Move closer". Live phone captures are judged as before.
+- QR codes on cards are read on the desktop too, and the card's logo cut-out leaves the code out.
+
+### Changed
+
+- The parser knows professional titles (attorney, counsel, accountant, CPA, advisor, broker, realtor, physician, nurse, dentist, pharmacist, therapist, professor, editor, producer). Plural firm names ("Harbor Advisors") stay companies.
+- A name the reader got one letter wrong next to an email that spells it ("Flena Vasquez", elena@) takes the email's spelling and waits in Review instead of saving itself.
+
 **Mac app** (macOS fork)
 
 - **CardKeep for Mac**: the desktop app now runs on macOS 12 or later (Apple silicon and Intel), with the same two-pane layout, Sync with phone, drag-and-drop, import and export as on Windows. Scan, NFC, reminders and the phone app lock are not shown, as on the PC.

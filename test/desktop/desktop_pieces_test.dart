@@ -55,8 +55,13 @@ void main() {
       expect(win, isNot(contains('Reminders')));
       expect(win, isNot(contains('Privacy')));
       expect(win, containsAll(['Appearance', 'Contacts', 'Backups', 'Data', 'Updates', 'Help', 'About']));
+      expect(win, isNot(contains('Card photos')), reason: 'Windows has no card reader yet');
       PlatformInfo.override = AppPlatform.android;
-      expect(visibleSettingsSections(), settingsSections);
+      expect(visibleSettingsSections(), [for (final s in settingsSections) if (s != 'Card photos') s]);
+      for (final desk in [AppPlatform.macos, AppPlatform.linux]) {
+        PlatformInfo.override = desk;
+        expect(visibleSettingsSections(), contains('Card photos'), reason: '$desk reads card photo folders');
+      }
     });
   });
 

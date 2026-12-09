@@ -15,6 +15,15 @@ Install it
        xattr -dr com.apple.quarantine /Applications/CardKeep.app
    then open it again. After the first time it opens normally.
 
+Read your cards (no phone needed)
+---------------------------------
+Choose your card photo folder: the button on the empty Contacts list, or + then
+"Card photo folder...", or Settings, Card photos. CardKeep reads every card photo in it
+with Apple's Vision framework, on this Mac, and keeps reading new ones as they arrive (a
+camera folder synced by iCloud Drive, Dropbox and the like works). Clear cards save to
+Contacts; the rest wait in Review. CardKeep remembers the folder, so it reads new photos
+the next time it opens without asking again.
+
 Update it
 ---------
 Open Settings, then Updates, then "Check for updates". If a newer version is on GitHub,

@@ -14,6 +14,16 @@ Run it
 3. To put CardKeep in your application menu, run ~/Apps/CardKeep/install.sh once.
    It only writes to ~/.local/share. Run it again if you move the folder.
 
+Read your cards (no phone needed)
+---------------------------------
+Choose your card photo folder: the button on the empty Contacts list, or + then
+"Card photo folder...", or Settings, Card photos. CardKeep reads every card photo in it
+and keeps reading new ones as they arrive, so a phone camera folder synced by Dropbox,
+Syncthing or Nextcloud just works. Clear cards save to Contacts; the rest wait in Review.
+Reading happens on this computer with the Tesseract that comes with CardKeep; nothing is
+sent anywhere. Photos of a card on a desk work well: fill most of the picture with the card,
+in good light, and keep it flat.
+
 Update it
 ---------
 Open Settings, then Updates, then "Check for updates". If a newer version is on GitHub,

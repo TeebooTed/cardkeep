@@ -5,6 +5,10 @@ import window_manager
 class MainFlutterWindow: NSWindow {
   /// The webcam for reading the phone's pairing code (WebcamChannel.swift).
   private var webcam: WebcamChannel?
+  /// Card reading with Vision (OcrChannel.swift).
+  private var ocr: OcrChannel?
+  /// The card photo folder across launches (FolderAccessChannel.swift).
+  private var folders: FolderAccessChannel?
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -14,6 +18,8 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     webcam = WebcamChannel(messenger: flutterViewController.engine.binaryMessenger)
+    ocr = OcrChannel(messenger: flutterViewController.engine.binaryMessenger)
+    folders = FolderAccessChannel(messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

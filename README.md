@@ -1,7 +1,8 @@
 # CardKeep
 
 > **This is a fork of [AxialForge/cardkeep](https://github.com/AxialForge/cardkeep) that adds Mac and Linux desktop
-> apps** next to the Android, iOS and Windows ones. Mac and Linux builds are published on
+> apps** next to the Android, iOS and Windows ones. They work without a phone: point them at a folder of card photos
+> and they read every card into Contacts, on the computer. Mac and Linux builds are published on
 > [this fork's releases](https://github.com/TeebooTed/cardkeep/releases). See *Install (Mac)* and *Install (Linux)* below.
 
 <img src="docs/images/icon.png" width="96" align="right" alt="CardKeep icon">
@@ -93,7 +94,9 @@ PC wait in the Review queue to be typed in. `SHA256SUMS-windows.txt` checks the 
    Apple silicon and Intel.
 2. It is not signed with an Apple Developer ID: the first time, Control-click it and choose *Open*. If macOS says it
    "is damaged", run `xattr -dr com.apple.quarantine /Applications/CardKeep.app` once.
-3. Pair with the phone the same way as on Windows: *Sync with phone*, then *Scan with webcam* or paste the code.
+3. Choose your **card photo folder** (the button on the empty Contacts list, or *+ › Card photo folder…*). CardKeep reads
+   every card photo in it with Apple's Vision framework, on the Mac, and keeps reading new ones as they arrive. A phone is
+   optional: *Sync with phone* pairs one the same way as on Windows.
 
 The Mac app is the Windows app's desktop layout with Mac keys (⌘F / ⌘N / ⌘S), addresses opening in Apple Maps, and a
 sandbox that allows only outgoing connections, the camera and files you pick. It does not replace itself: *Check for
@@ -107,7 +110,9 @@ updates* shows what's new and opens the download in your browser. `SHA256SUMS-ma
    `mkdir -p ~/Apps && tar -xzf CardKeep-*-linux-x64.tar.gz -C ~/Apps`. It needs 64-bit Linux with GTK 3
    (Ubuntu 22.04 or newer, Debian 12, Fedora 38 and the like); no root.
 2. Run `~/Apps/CardKeep/cardkeep`, or run `~/Apps/CardKeep/install.sh` once to add it to your application menu.
-3. Pair with the phone the same way as on Windows: *Sync with phone*, then *Scan with webcam* or paste the code.
+3. Choose your **card photo folder** (the button on the empty Contacts list, or *+ › Card photo folder…*). CardKeep reads
+   every card photo in it with the bundled Tesseract, on the computer, and keeps reading new ones as they arrive. A phone
+   is optional: *Sync with phone* pairs one the same way as on Windows.
 
 The Linux app has the desktop layout with Ctrl+F / Ctrl+N / Ctrl+S, and addresses open in OpenStreetMap. The webcam
 scanner reads any V4L2 camera (if it says it may not use the camera, `sudo usermod -aG video $USER` and log in again).
@@ -166,6 +171,9 @@ or in the Visual Studio Installer → Modify → Individual components.
 zip from any branch.
 
 **Linux app:** `flutter run -d linux` / `flutter build linux --release` (the app is
-`build/linux/x64/release/bundle/cardkeep`). Needs `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev`. CI
+`build/linux/x64/release/bundle/cardkeep`). Needs `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev`, and
+for card reading either `sudo apt install tesseract-ocr` or the lean build the release bundles:
+`linux/packaging/build_tesseract.sh OUT` (then copy `OUT/libtesseract.so.5` into the bundle's `lib/` and
+`OUT/tessdata` into its `data/`). CI
 builds, packs and smoke-tests it on `ubuntu-22.04` ([.github/workflows/linux.yml](.github/workflows/linux.yml)), the
 oldest runner, so the archive also runs on older glibc.

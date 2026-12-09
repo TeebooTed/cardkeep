@@ -552,11 +552,11 @@ const faq = <HelpArticle>[
       ),
       LessonStep(
         'Drop files in',
-        'Drop .vcf files, a .csv or card photos on the window, or use + then Import card images from a folder. Photos wait in the Review queue.',
+        'Drop .vcf files, a .csv or card photos on the window, or use + then Import card images from a folder.',
       ),
       LessonStep(
-        'Type photos in by hand',
-        'Reading the text on a card is done on the phone, so the PC cannot fill in a photo for you. Scan on the phone and sync, or type the details in from the photo.',
+        'Read cards from a folder',
+        'On a Mac or Linux computer, no phone is needed: choose a card photo folder (+, then Card photo folder, or Settings, Card photos) and CardKeep reads every card in it, and new ones as they arrive. Clear cards save to Contacts and the rest wait in Review. It reads on this computer; nothing is sent anywhere. On Windows, card photos still wait in Review to be typed in.',
       ),
       LessonStep(
         'It remembers',

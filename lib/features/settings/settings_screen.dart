@@ -16,6 +16,7 @@ import '../onboarding/coach.dart';
 import '../onboarding/onboarding_providers.dart';
 import '../transfer/transfer_screens.dart';
 import 'app_lock_tiles.dart';
+import 'card_folder_panel.dart';
 import 'delete_everything_dialog.dart';
 import 'place_categories_screen.dart';
 import 'settings_widgets.dart';
@@ -26,6 +27,7 @@ import 'update_sheet.dart';
 const settingsSections = [
   'Appearance',
   'Contacts',
+  'Card photos',
   'Reminders',
   'Privacy',
   'Backups',
@@ -39,6 +41,7 @@ const settingsSections = [
 List<String> visibleSettingsSections() => [
   for (final s in settingsSections)
     if (!(s == 'Reminders' && !PlatformInfo.hasReminders) &&
+        !(s == 'Card photos' && !(PlatformInfo.isMacOS || PlatformInfo.isLinux)) &&
         !(s == 'Privacy' && !PlatformInfo.hasPhoneLock) &&
         !(s == 'Updates' && !PlatformInfo.canCheckUpdates))
       s,
@@ -219,6 +222,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ],
                       ),
                     ),
+                  ],
+                  if (PlatformInfo.isMacOS || PlatformInfo.isLinux) ...[
+                    _heading('Card photos'),
+                    const CardFolderPanel(),
                   ],
                   _heading('Backups'),
                   Panel(

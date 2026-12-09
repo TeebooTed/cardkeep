@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import 'card_folder.dart';
 import 'desktop_actions.dart';
 import 'desktop_intents.dart';
 import 'desktop_providers.dart';
 
-/// Wraps the whole Windows app: keyboard shortcuts (Ctrl+F, Ctrl+N, Esc) and
-/// files dropped on the window (S16.11). Only used on Windows.
+/// Wraps the whole desktop app: keyboard shortcuts (Ctrl+F, Ctrl+N, Esc), files
+/// dropped on the window (S16.11), and the card photo folder, which it opens at
+/// launch and reports on. Used on Windows, the Mac and Linux.
 class DesktopRoot extends ConsumerStatefulWidget {
   final GoRouter router;
   final GlobalKey<ScaffoldMessengerState> messenger;
@@ -27,19 +31,42 @@ class DesktopRoot extends ConsumerStatefulWidget {
 class _DesktopRootState extends ConsumerState<DesktopRoot> {
   bool _hovering = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // The remembered card photo folder: read what arrived while CardKeep was closed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(cardFolderProvider.notifier).start());
+    });
+  }
+
+  void _say(String line, {Duration duration = const Duration(seconds: 6)}) => widget.messenger.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(line), duration: duration, persist: false));
+
+  /// Says when the folder starts reading new photos and what came of them.
+  void _onFolder(CardFolderState? before, CardFolderState now) {
+    final wasReading = before?.phase == CardFolderPhase.reading;
+    final reading = now.phase == CardFolderPhase.reading;
+    if (reading && !wasReading) {
+      _say('Reading ${now.found} new card photo${now.found == 1 ? '' : 's'} from ${now.name}…');
+    } else if (wasReading && !reading && now.summary != null) {
+      _say(now.summary!, duration: const Duration(seconds: 10));
+    }
+  }
+
   /// Esc must not take Back away from a text box that is being typed in.
   bool get _typing => isTypingIn(FocusManager.instance.primaryFocus);
 
   Future<void> _onDrop(List<String> paths) async {
     setState(() => _hovering = false);
     final line = await handleDroppedFiles(ref, widget.router, paths);
-    widget.messenger.currentState
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(line), duration: const Duration(seconds: 6), persist: false));
+    _say(line);
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(cardFolderProvider, _onFolder);
     final body = Stack(
       children: [
         widget.child,

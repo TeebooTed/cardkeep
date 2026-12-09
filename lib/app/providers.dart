@@ -14,9 +14,13 @@ import '../core/dupes/duplicates_repository.dart';
 import '../core/images/image_store.dart';
 import '../core/links/link_launcher.dart';
 import '../core/platform/app_dirs.dart';
+import '../core/platform/platform_info.dart';
+import '../core/qr/dart_qr_reader.dart';
 import '../core/settings/settings_repository.dart';
 import '../parser/ocr.dart';
 import '../parser/ocr_adapter_mlkit.dart';
+import '../parser/tesseract_ocr.dart';
+import '../parser/vision_ocr.dart';
 import '../scan/qr_reader_mlkit.dart';
 import '../scan/scan_pipeline.dart';
 import 'theme.dart';
@@ -102,21 +106,32 @@ final imageStoreProvider = FutureProvider<ImageStore>((ref) async {
   return ImageStore(Directory(p.join(docs.path, 'cards')));
 });
 
-/// On-device OCR where ML Kit exists (Android, iOS); null on desktop and in tests.
+/// True when the app really runs as the Mac or Linux desktop app (not in a test,
+/// where the host may be Linux but the target platform is the phone's).
+bool get _desktopReader => !kIsWeb && (PlatformInfo.isLinux && Platform.isLinux || PlatformInfo.isMacOS && Platform.isMacOS);
+
+/// On-device OCR: ML Kit on the phone, Apple Vision on the Mac, Tesseract on Linux
+/// (bundled with the app). Null where none is available (Windows, a Linux build
+/// without Tesseract, tests): card photos then wait in Review to be typed in.
 final ocrAdapterProvider = Provider<OcrAdapter?>((ref) {
+  if (_desktopReader) return PlatformInfo.isMacOS ? VisionOcrAdapter() : TesseractOcrAdapter.find();
   if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return null;
   final a = MlKitOcrAdapter();
   ref.onDispose(a.close);
   return a;
 });
 
-/// On-device QR reading where ML Kit exists; null on desktop and in tests.
+/// On-device QR reading: ML Kit on the phone, the pure-Dart decoder on the desktop.
 final qrReaderProvider = Provider<QrReader?>((ref) {
+  if (_desktopReader) return DartQrReader();
   if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return null;
   final r = MlKitQrReader();
   ref.onDispose(r.close);
   return r;
 });
+
+/// Whether this app can read the text on a card photo by itself.
+final canReadCardsProvider = Provider<bool>((ref) => ref.watch(ocrAdapterProvider) != null);
 
 final scanPipelineProvider = FutureProvider<ScanPipeline>(
   (ref) async => ScanPipeline(

@@ -21,7 +21,12 @@ class QrDecoder {
   static const maxSide = 1600;
 
   /// The text of the first QR code found, or null when there is none.
-  static String? decodeImage(img.Image source) {
+  static String? decodeImage(img.Image source) => decodeWithBox(source)?.text;
+
+  /// The first QR code found and where it sits in [source] (pixels: left, top,
+  /// width, height), or null when there is none. The box lets the card's logo
+  /// cut-out leave the code alone.
+  static ({String text, (double, double, double, double)? box})? decodeWithBox(img.Image source) {
     final gray = _Gray.from(source);
     // Whole frame first (most phone screens are held up large), then the middle,
     // where someone holding a code up to a camera usually puts it.
@@ -30,13 +35,33 @@ class QrDecoder {
         final g = stretch ? view.stretched() : view;
         for (final invert in const [false, true]) {
           for (final hybrid in const [true, false]) {
-            final text = _try(g, invert: invert, hybrid: hybrid);
-            if (text != null) return text;
+            final r = _try(g, invert: invert, hybrid: hybrid);
+            if (r != null) return (text: r.text, box: _boxOf(r, g, source.width, source.height));
           }
         }
       }
     }
     return null;
+  }
+
+  /// The code's box in the source picture. zxing gives the centres of the finder
+  /// squares (and the alignment square); the code reaches about a fifth of their
+  /// spread beyond them, so the box is grown by that much on each side.
+  static (double, double, double, double)? _boxOf(Result r, _Gray view, int sourceW, int sourceH) {
+    final pts = r.resultPoints.whereType<ResultPoint>().toList();
+    if (pts.length < 3) return null;
+    var x0 = double.infinity, y0 = double.infinity, x1 = -double.infinity, y1 = -double.infinity;
+    for (final p in pts) {
+      final x = p.x * view.scale + view.offsetX, y = p.y * view.scale + view.offsetY;
+      x0 = math.min(x0, x);
+      y0 = math.min(y0, y);
+      x1 = math.max(x1, x);
+      y1 = math.max(y1, y);
+    }
+    final grow = math.max(x1 - x0, y1 - y0) * 0.2;
+    final left = math.max(0.0, x0 - grow), top = math.max(0.0, y0 - grow);
+    final right = math.min(sourceW.toDouble(), x1 + grow), bottom = math.min(sourceH.toDouble(), y1 + grow);
+    return (left, top, right - left, bottom - top);
   }
 
   /// The text of a QR code in encoded picture [bytes] (jpeg, png, ...), or null.
@@ -63,14 +88,14 @@ class QrDecoder {
     if (long > 360) yield big.fit(360);
   }
 
-  static String? _try(_Gray g, {required bool invert, required bool hybrid}) {
+  static Result? _try(_Gray g, {required bool invert, required bool hybrid}) {
     try {
       final pixels = g.packed();
       LuminanceSource source = RGBLuminanceSource(g.width, g.height, pixels);
       if (invert) source = InvertedLuminanceSource(source);
       final bitmap = BinaryBitmap(hybrid ? HybridBinarizer(source) : GlobalHistogramBinarizer(source));
       final hints = DecodeHints()..put(DecodeHintType.tryHarder);
-      return QRCodeReader().decode(bitmap, hints: hints).text;
+      return QRCodeReader().decode(bitmap, hints: hints);
     } on ReaderException {
       return null;
     } on ArgumentError {
@@ -84,7 +109,11 @@ class _Gray {
   final int width;
   final int height;
   final Uint8List data;
-  const _Gray(this.width, this.height, this.data);
+
+  /// Where this view sits in the source picture: a view pixel (x, y) is source
+  /// pixel (x * scale + offsetX, y * scale + offsetY).
+  final double scale, offsetX, offsetY;
+  const _Gray(this.width, this.height, this.data, {this.scale = 1, this.offsetX = 0, this.offsetY = 0});
 
   factory _Gray.from(img.Image image) {
     final rgba = image.convert(numChannels: 4);
@@ -122,7 +151,7 @@ class _Gray {
         out[y * nw + x] = sum ~/ ((y1 - y0) * (x1 - x0));
       }
     }
-    return _Gray(nw, nh, out);
+    return _Gray(nw, nh, out, scale: this.scale * width / nw, offsetX: offsetX, offsetY: offsetY);
   }
 
   /// The part of this picture at fractions [fx], [fy], [fw], [fh] of its size.
@@ -135,7 +164,7 @@ class _Gray {
     for (var row = 0; row < h; row++) {
       out.setRange(row * w, row * w + w, data, (y + row) * width + x);
     }
-    return _Gray(w, h, out);
+    return _Gray(w, h, out, scale: scale, offsetX: offsetX + x * scale, offsetY: offsetY + y * scale);
   }
 
   /// Contrast stretched between the 2nd and 98th percentile of the greys, which
@@ -168,7 +197,7 @@ class _Gray {
     for (var i = 0; i < data.length; i++) {
       out[i] = ((data[i] - lo) * k).round().clamp(0, 255);
     }
-    return _Gray(width, height, out);
+    return _Gray(width, height, out, scale: scale, offsetX: offsetX, offsetY: offsetY);
   }
 
   /// One grey per pixel packed as grey,grey,grey so zxing's luminance is that grey.

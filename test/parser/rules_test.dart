@@ -3,6 +3,49 @@ import 'package:card_organizer/parser/rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a name one letter off the email is spelled as the email has it, and left to be checked', () {
+    final c = parseCard(
+      OcrPage.fromText(
+        ['Flena Vasquez', 'Attorney at Law', 'Vasquez & Ortega LLP', 'Tel 520 555 0123', 'elena@vasquezortega.law'],
+        heights: [22, 13, 14, 11, 11],
+      ),
+    );
+    expect(c.name?.value, 'Elena Vasquez');
+    expect(c.name!.needsReview, isTrue, reason: 'the reader and the email disagreed: a person checks it');
+
+    expect(nameSpelledByEmail('Flena Vasquez', 'elena'), 'Elena Vasquez');
+    expect(nameSpelledByEmail('DANA REYFS', 'dana.reyes'), 'DANA REYES');
+    expect(nameSpelledByEmail('Dana Reyes', 'dana.reyes'), isNull, reason: 'already agrees');
+    expect(nameSpelledByEmail('Jon Smith', 'jonathan.smith'), isNull, reason: 'a different length is not a misread');
+    expect(nameSpelledByEmail('Mark Ito', 'sales'), isNull, reason: 'a shared mailbox says nothing about the name');
+    expect(nameSpelledByEmail('Al Ng', 'al.ng'), isNull, reason: 'words under 3 letters are left alone');
+  });
+
+  test('professional titles: attorney, accountant, broker; a plural firm name stays the company', () {
+    final c = parseCard(
+      OcrPage.fromText(
+        [
+          'Elena Vasquez',
+          'Attorney at Law',
+          'Vasquez & Ortega LLP',
+          'Tel 520 555 0123',
+          'elena@vasquezortega.law',
+        ],
+        heights: [22, 13, 14, 11, 11],
+      ),
+    );
+    expect(c.name?.value, 'Elena Vasquez');
+    expect(c.title?.value, 'Attorney at Law');
+    expect(c.company?.value, 'Vasquez & Ortega LLP');
+
+    final cpa = parseCard(
+      OcrPage.fromText(['Harbor Advisors', 'Sam Ito', 'Staff Accountant', 'sam@harboradvisors.com'],
+          heights: [16, 22, 12, 11]),
+    );
+    expect(cpa.title?.value, 'Staff Accountant');
+    expect(cpa.company?.value, 'Harbor Advisors', reason: '"Advisors" is not the title word "advisor"');
+  });
+
   test('classic US card', () {
     final c = parseCard(
       OcrPage.fromText(
