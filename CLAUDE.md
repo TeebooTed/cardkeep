@@ -40,7 +40,12 @@ dk8.2.13676358`, set first (see Gotchas).
 `adb` is not on PATH: `C:\Android\sdk\platform-tools\adb.exe`. Emulator: `Pixel_10_Pro_XL_test`.
 `tool/emu.ps1` builds, installs, seeds demo data and screenshots on the emulator.
 Windows app: `flutter build windows --debug` (exe in `build\windows\x64\runner\Debug\CardKeep.exe`); see the ATL gotcha.
-Platform code lives behind `PlatformInfo` (`lib/core/platform/`), the Windows layer in `lib/features/desktop/`.
+Mac app (this fork): `flutter build macos --debug` on a Mac (app in `build/macos/Build/Products/Debug/CardKeep.app`);
+CI builds it on `macos-15` (`.github/workflows/macos.yml`).
+Platform code lives behind `PlatformInfo` (`lib/core/platform/`), the desktop layer (Windows and Mac) in `lib/features/desktop/`.
+`PlatformInfo.isDesktop` is Windows **or** Mac; use `isWindows` for Windows-only machinery (WindowsUpdater, update.ps1,
+ms-settings links) and `isMacOS` for Mac-only (MacUpdater, MacWebcamSource). Desktop wording says
+`PlatformInfo.computerName` ("PC"/"Mac"), never a hard-coded "PC"; the phone's own screens keep "PC".
 
 ## Architecture
 
@@ -180,7 +185,20 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
 - **ML Kit is Android/iOS only**, so `.ocr.json` fixtures come from the phone (debug OCR capture screen). The
   parser itself is pure Dart and tested on the desktop.
 
+- **macOS: the `camera` plugin has no Mac side.** The webcam pairing scanner uses `MacWebcamSource`, which talks to
+  `macos/Runner/WebcamChannel.swift` on the `cardkeep/webcam` channel (open/frame/close; a frame is encoded only when
+  asked). A new Swift file in `macos/Runner/` must also be added to `project.pbxproj` (four entries), or it is not built.
+- **macOS sandbox entitlements** are in `macos/Runner/{DebugProfile,Release}.entitlements`: network client, camera and
+  user-selected files. The Mac only calls the phone, so Release has no `network.server` (CI fails if it does); Debug has
+  it for the Dart VM service. A new feature that needs more (a folder by path, the Downloads folder) needs an
+  entitlement, or the sandbox silently refuses it.
+- **The Mac app does not self-update.** It is ad-hoc signed (no Developer ID), so a bundle it swapped in would be
+  quarantined; `MacUpdater` opens the zip's download instead. Mac releases come from the fork (`MacUpdater.repo`), not
+  `Updater.repo`.
+- **macOS shortcuts are ⌘, not Ctrl** (`desktopShortcutMap`); write hints with `shortcutPrefix`.
+
 ## Unverified
 
-ML Kit per-line confidence on a real phone. Scan thresholds (blur 80, glare 1.5%, 45% frame, 1400 px) are starting
+The Mac app on real hardware: the AVFoundation webcam scanner, the sandbox with file import/export and drag-and-drop,
+and the macOS 15 local-network prompt have only been built in CI, not tried on a Mac. ML Kit per-line confidence on a real phone. Scan thresholds (blur 80, glare 1.5%, 45% frame, 1400 px) are starting
 values to tune with real cards.

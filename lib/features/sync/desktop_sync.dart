@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/platform/platform_info.dart';
 import '../../core/sync/change_set.dart';
 import '../../core/sync/net/pairing.dart';
 import '../../core/sync/net/sessions.dart';
@@ -21,7 +22,7 @@ final syncClientProvider = FutureProvider<SyncClient>((ref) async {
     blobSink: blobs,
     store: DbHostCredentialStore(ref.watch(databaseProvider)),
     deviceName: 'CardKeep on ${_pcName()}',
-    platform: 'windows',
+    platform: PlatformInfo.isMacOS ? 'macos' : 'windows',
   );
 });
 
@@ -29,7 +30,7 @@ String _pcName() {
   try {
     return Platform.localHostname;
   } catch (_) {
-    return 'this PC';
+    return 'this ${PlatformInfo.computerName}';
   }
 }
 
@@ -191,7 +192,7 @@ class DesktopSyncController extends Notifier<DesktopSyncState> {
       clearHost: true,
       clearPeer: true,
       clearProgress: true,
-      notice: 'Unpaired. This PC no longer syncs with the phone.',
+      notice: 'Unpaired. This ${PlatformInfo.computerName} no longer syncs with the phone.',
     );
   }
 }

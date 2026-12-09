@@ -129,12 +129,12 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
     } catch (_) {}
   }
 
-  /// Only when switched on in Settings (off by default), Android only, once per launch.
+  /// Only when switched on in Settings (off by default), once per launch.
   Future<void> _startupUpdateCheck() async {
-    if (!PlatformInfo.canSelfUpdate || kDebugMode) return;
+    if (!PlatformInfo.canCheckUpdates || kDebugMode) return;
     if (!await ref.read(settingsRepoProvider).updateOnStart()) return;
     try {
-      final info = PlatformInfo.isDesktop ? await WindowsUpdater.instance.check() : await Updater.check();
+      final info = await checkForUpdate();
       if (!info.available) return;
       _messenger.currentState?.showSnackBar(
         SnackBar(
@@ -158,7 +158,7 @@ class _CardOrganizerAppState extends ConsumerState<CardOrganizerApp> {
   /// Windows only: says so if the last update had to go back to the old version, and once
   /// this one has run for a while removes the folders the update left (S16.13).
   Future<void> _windowsHousekeeping() async {
-    if (!PlatformInfo.isDesktop || kDebugMode) return;
+    if (!PlatformInfo.isWindows || kDebugMode) return;
     final updater = WindowsUpdater.instance;
     if (await updater.rolledBackLastTime()) {
       _messenger.currentState?.showSnackBar(

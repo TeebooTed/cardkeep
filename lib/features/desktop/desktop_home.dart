@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../core/platform/platform_info.dart';
 import '../contacts/contact_detail_screen.dart';
 import '../contacts/contacts_screen.dart';
+import 'desktop_intents.dart';
 import 'desktop_providers.dart';
 
 /// Width at which the Windows app shows the list and a contact side by side.
@@ -70,7 +71,10 @@ class _NothingSelected extends StatelessWidget {
             const SizedBox(height: 12),
             Text('Choose a contact', style: AppText.heading),
             const SizedBox(height: 4),
-            Text('Its details and card show here. Ctrl+F searches, Ctrl+N adds one.', style: AppText.secondary),
+            Text(
+              'Its details and card show here. ${shortcutPrefix}F searches, ${shortcutPrefix}N adds one.',
+              style: AppText.secondary,
+            ),
           ],
         ),
       ),

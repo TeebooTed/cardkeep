@@ -526,7 +526,7 @@ const faq = <HelpArticle>[
       ),
       LessonStep(
         'Pair once',
-        'The phone shows a QR code. On a Windows PC with a webcam, choose Sync with phone and press Scan with webcam, then hold this screen up to the camera: it pairs by itself. Or tap Copy code text on the phone, paste the text on the PC and press Pair. The code works for two minutes and only once, and the PC trusts only this phone.',
+        'The phone shows a QR code. On a Windows PC or a Mac with a camera, choose Sync with phone and press Scan with webcam, then hold this screen up to the camera: it pairs by itself. Or tap Copy code text on the phone, paste the text on the PC and press Pair. The code works for two minutes and only once, and the PC trusts only this phone.',
       ),
       LessonStep(
         'Sync',
@@ -537,18 +537,18 @@ const faq = <HelpArticle>[
         'CardKeep syncs with one PC. Pairing another one unpairs the first. Unpair from the phone any time.',
       ),
     ],
-    keywords: ['sync', 'pc', 'computer', 'desktop', 'windows', 'pair', 'wifi', 'qr', 'laptop'],
+    keywords: ['sync', 'pc', 'computer', 'desktop', 'windows', 'mac', 'macos', 'pair', 'wifi', 'qr', 'laptop'],
   ),
   HelpArticle(
     id: 'windows-app',
-    title: 'What can the Windows app do?',
+    title: 'What can the Windows and Mac apps do?',
     summary: 'Look people up and tidy at a desk; scanning stays on the phone.',
     group: HelpGroup.data,
     art: Art.backup,
     steps: [
       LessonStep(
         'Two panes and keys',
-        'In a wide window the list is on the left and the contact on the right. Ctrl+F searches, Ctrl+N adds a contact, Ctrl+S saves, Esc goes back, and a right-click on a contact opens a menu.',
+        'In a wide window the list is on the left and the contact on the right. Ctrl+F searches, Ctrl+N adds a contact, Ctrl+S saves (⌘F, ⌘N and ⌘S on a Mac), Esc goes back, and a right-click on a contact opens a menu.',
       ),
       LessonStep(
         'Drop files in',
@@ -565,6 +565,8 @@ const faq = <HelpArticle>[
     ],
     keywords: [
       'windows',
+      'mac',
+      'macos',
       'pc',
       'desktop',
       'shortcut',
@@ -616,7 +618,7 @@ const faq = <HelpArticle>[
       ),
       LessonStep(
         'Firewall',
-        'The PC is the one that calls the phone, so Windows Firewall asks nothing and needs no rule. If a security program on the PC blocks CardKeep from the network, allow CardKeep.exe on private networks.',
+        'The PC or Mac is the one that calls the phone, so its firewall asks nothing and needs no rule. If a security program on the computer blocks CardKeep from the network, allow CardKeep on private networks.',
       ),
       LessonStep(
         'No shared Wi-Fi',

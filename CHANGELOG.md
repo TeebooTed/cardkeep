@@ -2,6 +2,24 @@
 
 All notable changes to CardKeep. Format: [Keep a Changelog](https://keepachangelog.com/), versions: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+**Mac app** (macOS fork)
+
+- **CardKeep for Mac**: the desktop app now runs on macOS 12 or later (Apple silicon and Intel), with the same two-pane layout, Sync with phone, drag-and-drop, import and export as on Windows. Scan, NFC, reminders and the phone app lock are not shown, as on the PC.
+- **Scan with webcam** on the Mac reads the phone's pairing QR through a small AVFoundation camera in the app (the camera plugin has no Mac side). macOS asks once for the camera; if it is refused, **Open camera settings** goes to Privacy & Security › Camera.
+- **Mac keys**: ⌘F searches, ⌘N adds a contact, ⌘S saves; hints in the app show ⌘ on the Mac.
+- Addresses open in **Apple Maps** on the Mac (macOS has no handler for `geo:` links).
+- **Updates on the Mac**: Settings, Updates, **Check for updates** reads this fork's GitHub releases and opens the Mac zip's download in the browser; drag the new app into Applications. The app is not signed with an Apple Developer ID, so it does not replace itself.
+- The app is sandboxed with only outgoing network (sync, update check), the camera and files you choose. Contacts live in `~/Library/Containers/com.axialforge.cardkeep`.
+- Releases carry `CardKeep-<version>-macos.zip` with `SHA256SUMS-macos.txt` and a `README-MACOS.txt`; built by `.github/workflows/macos.yml`, which also builds a test zip on pull requests and on **Run workflow**.
+
+### Fixed
+
+- `pubspec.lock` pointed `flutter_local_notifications_windows` at a local stub folder outside the repository; it is back on the pub.dev package.
+
 ## [0.8.0] - 2026-10-25
 
 CardKeep on Windows, and sync between your phone and your PC over your own Wi-Fi. No cloud, no account.

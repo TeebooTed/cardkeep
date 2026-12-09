@@ -53,7 +53,7 @@ class _DesktopSyncScreenState extends ConsumerState<DesktopSyncScreen> {
     final ok = await confirm(
       context,
       title: 'Unpair from the phone?',
-      message: 'This PC keeps its copy of your contacts, but it stops syncing with the phone until you pair again. Pairing a different phone later starts from a full copy.',
+      message: 'This ${PlatformInfo.computerName} keeps its copy of your contacts, but it stops syncing with the phone until you pair again. Pairing a different phone later starts from a full copy.',
       action: 'Unpair',
       destructive: true,
     );
@@ -85,7 +85,9 @@ class _DesktopSyncScreenState extends ConsumerState<DesktopSyncScreen> {
                     ),
                     Panel(
                       child: Text(
-                        'This PC connects out to your phone, so Windows Firewall needs no rule. Both must be on the same Wi-Fi: a guest network, a VPN or a router that isolates devices blocks it. The phone must have Sync to desktop open. If you move to a new Wi-Fi, pair again.',
+                        PlatformInfo.isMacOS
+                            ? 'This Mac connects out to your phone, so the macOS firewall needs no rule. Both must be on the same Wi-Fi: a guest network, a VPN or a router that isolates devices blocks it. The phone must have Sync to desktop open. If you move to a new Wi-Fi, pair again.'
+                            : 'This PC connects out to your phone, so Windows Firewall needs no rule. Both must be on the same Wi-Fi: a guest network, a VPN or a router that isolates devices blocks it. The phone must have Sync to desktop open. If you move to a new Wi-Fi, pair again.',
                         style: AppText.secondary,
                       ),
                     ),
@@ -145,7 +147,10 @@ class _DesktopSyncScreenState extends ConsumerState<DesktopSyncScreen> {
           ),
           if (s.busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
           const SizedBox(height: 10),
-          Text('Your contacts go only between your phone and this PC, over your own Wi-Fi.', style: AppText.secondary),
+          Text(
+            'Your contacts go only between your phone and this ${PlatformInfo.computerName}, over your own Wi-Fi.',
+            style: AppText.secondary,
+          ),
         ],
       ),
     ),

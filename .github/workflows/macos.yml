@@ -1,0 +1,99 @@
+name: macOS
+on:
+  # A version tag builds CardKeep-<ver>-macos.zip and attaches it to that release.
+  push:
+    tags: ['v*.*.*']
+  # Pull requests and Actions > macOS > Run workflow build the app and keep the zip as
+  # an artifact to try on a Mac. They make no release.
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.0
+          channel: stable
+          cache: true
+      - name: Version
+        id: ver
+        run: |
+          v=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != pubspec $v"; exit 1; }
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      # opencv_dart compiles OpenCV with CMake during the build (both Mac CPUs).
+      - name: Build tools for OpenCV
+        run: brew list ninja >/dev/null 2>&1 || brew install ninja
+      - run: flutter config --enable-macos-desktop
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - name: macOS tests
+        run: flutter test test/desktop test/update
+      - name: Build the Mac app
+        run: flutter build macos --release
+      - name: Check the app (signature, entitlements, name, version)
+        run: |
+          app=build/macos/Build/Products/Release/CardKeep.app
+          v='${{ steps.ver.outputs.version }}'
+          test -d "$app" || { echo "no $app"; ls build/macos/Build/Products/Release; exit 1; }
+          codesign --verify --deep --strict "$app"
+          ent=$(codesign -d --entitlements :- "$app" 2>/dev/null)
+          for k in app-sandbox network.client device.camera files.user-selected.read-write; do
+            echo "$ent" | grep -q "com.apple.security.$k" || { echo "missing entitlement $k"; exit 1; }
+          done
+          if echo "$ent" | grep -q 'com.apple.security.network.server'; then echo 'release build must not listen'; exit 1; fi
+          plist="$app/Contents/Info.plist"
+          [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.axialforge.cardkeep ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")" = "$v" ]
+          /usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$plist" >/dev/null
+          lipo -archs "$app/Contents/MacOS/CardKeep" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Zip the app with its read-me and checksum
+        run: |
+          v='${{ steps.ver.outputs.version }}'
+          mkdir -p stage dist
+          ditto build/macos/Build/Products/Release/CardKeep.app stage/CardKeep.app
+          cp macos/packaging/README-MACOS.txt stage/
+          ditto -c -k --sequesterRsrc stage "dist/CardKeep-$v-macos.zip"
+          (cd dist && shasum -a 256 "CardKeep-$v-macos.zip" > SHA256SUMS-macos.txt)
+          echo "Zip: $(du -h "dist/CardKeep-$v-macos.zip" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test, start the app for 10 seconds
+        # Informational: a runner without a logged-in display can fail here for reasons
+        # that are not the app's, so a failure warns instead of stopping the build.
+        continue-on-error: true
+        run: |
+          rm -rf smoke && mkdir smoke && ditto -x -k "dist/CardKeep-${{ steps.ver.outputs.version }}-macos.zip" smoke
+          ./smoke/CardKeep.app/Contents/MacOS/CardKeep & pid=$!
+          sleep 10
+          if kill -0 $pid 2>/dev/null; then
+            kill $pid
+            echo 'Smoke test: CardKeep ran for 10 s without stopping.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            wait $pid; code=$?
+            echo "Smoke test: CardKeep stopped within 10 s (exit code $code)." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: CardKeep-${{ steps.ver.outputs.version }}-macos
+          path: dist/
+      - name: Release notes from CHANGELOG
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          awk -v v="$v" '/^## \[/{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        if: ${{ github.event_name == 'push' }}
+        with:
+          body_path: notes.md
+          files: |
+            dist/CardKeep-*-macos.zip
+            dist/SHA256SUMS-macos.txt

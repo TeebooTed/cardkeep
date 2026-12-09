@@ -5,12 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/platform/platform_info.dart';
 import '../../../core/qr/frame_reader.dart';
+import 'mac_webcam_source.dart';
 import 'webcam_scan.dart';
 import 'webcam_source.dart';
 
 /// Builds the webcam. Tests replace it with a fake.
-final webcamSourceFactoryProvider = Provider<WebcamSource Function()>((ref) => CameraWebcamSource.new);
+final webcamSourceFactoryProvider = Provider<WebcamSource Function()>(
+  (ref) => PlatformInfo.isMacOS ? MacWebcamSource.new : CameraWebcamSource.new,
+);
 
 /// How the webcam dialog ended.
 enum WebcamQrOutcome {
@@ -45,9 +49,13 @@ Future<WebcamQrOutcome> showWebcamQrDialog(
   return result ?? WebcamQrOutcome.cancelled;
 }
 
-Future<void> _openWindowsCameraSettings() async {
+/// Windows: Settings › Privacy › Camera. Mac: System Settings › Privacy & Security › Camera.
+Future<void> _openCameraSettings() async {
+  final uri = PlatformInfo.isMacOS
+      ? Uri.parse('x-apple.systempreferences:com.apple.preference.security?Privacy_Camera')
+      : Uri.parse('ms-settings:privacy-webcam');
   try {
-    await launchUrl(Uri.parse('ms-settings:privacy-webcam'), mode: LaunchMode.externalApplication);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   } catch (_) {}
 }
 
@@ -170,7 +178,7 @@ class _WebcamQrDialogState extends State<WebcamQrDialog> {
                 children: [
                   if (s.phase == WebcamScanPhase.denied)
                     OutlinedButton(
-                      onPressed: widget.openCameraSettings ?? _openWindowsCameraSettings,
+                      onPressed: widget.openCameraSettings ?? _openCameraSettings,
                       child: const Text('Open camera settings'),
                     ),
                   if (s.canRetry) FilledButton(onPressed: c.start, child: Text(_retryLabel(s))),
@@ -217,13 +225,18 @@ class _WebcamQrDialogState extends State<WebcamQrDialog> {
     WebcamScanPhase.pairing => 'Got it. Pairing with the phone…',
     WebcamScanPhase.done => 'Paired.',
     WebcamScanPhase.noCamera =>
-      'No camera found on this PC. Plug in a webcam and try again, or choose Paste instead and paste the code '
-          'text from the phone.',
+      'No camera found on this ${PlatformInfo.computerName}. Plug in a webcam and try again, or choose Paste '
+          'instead and paste the code text from the phone.',
     WebcamScanPhase.denied =>
-      'Windows is not letting CardKeep use the camera. Open camera settings and turn on "Let desktop apps access '
-          'your camera", then try again.',
+      PlatformInfo.isMacOS
+          ? 'macOS is not letting CardKeep use the camera. Open camera settings, turn on CardKeep under Camera, '
+                'then try again.'
+          : 'Windows is not letting CardKeep use the camera. Open camera settings and turn on "Let desktop apps '
+                'access your camera", then try again.',
     WebcamScanPhase.busy =>
-      'The camera is busy or did not start. Close other apps that use it (Teams, Zoom, the Camera app) and try again.',
+      PlatformInfo.isMacOS
+          ? 'The camera is busy or did not start. Close other apps that use it (FaceTime, Zoom, Photo Booth) and try again.'
+          : 'The camera is busy or did not start. Close other apps that use it (Teams, Zoom, the Camera app) and try again.',
     WebcamScanPhase.notCardKeep =>
       "That is a QR code, but not a CardKeep pairing code. Show the code on the phone's Sync to desktop screen.",
     WebcamScanPhase.newerVersion => s.message ?? 'That code is from a newer CardKeep. Update CardKeep first.',

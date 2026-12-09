@@ -103,10 +103,12 @@ class Updater {
 
   /// [pickAsset] chooses the file to install from a release's assets, and may also
   /// name the checksum file. The default picks the phone's APK; the Windows app
-  /// passes its own (see WindowsUpdater).
+  /// passes its own (see WindowsUpdater). [repo] is where the releases are: the Mac
+  /// app's come from its own repository (see MacUpdater).
   static Future<UpdateInfo> check({
     String? currentVersion,
     List<String>? abis,
+    String repo = Updater.repo,
     ({Map<String, Object?>? file, Map<String, Object?>? sums}) Function(List<dynamic> assets)? pickAsset,
   }) async {
     final current = currentVersion ?? (await PackageInfo.fromPlatform()).version;

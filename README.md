@@ -1,5 +1,9 @@
 # CardKeep
 
+> **This is the macOS fork of [AxialForge/cardkeep](https://github.com/AxialForge/cardkeep).** It adds a Mac
+> desktop app next to the Android, iOS and Windows ones; Mac builds are published on
+> [this fork's releases](https://github.com/TeebooTed/cardkeep/releases). See *Install (Mac)* below.
+
 <img src="docs/images/icon.png" width="96" align="right" alt="CardKeep icon">
 
 CardKeep is **a business card organizer that keeps everything on your phone**. Photograph a card and CardKeep straightens it, reads it, fills in the contact and keeps the card with them. No account, no cloud, no tracking.
@@ -82,6 +86,20 @@ The Windows app has the two-pane list and contact view, Ctrl+F / Ctrl+N / Ctrl+S
 card photos, and remembers its window. It does not scan or tap cards: scanning stays on the phone, and photos added on the
 PC wait in the Review queue to be typed in. `SHA256SUMS-windows.txt` checks the zip.
 
+## Install (Mac)
+
+1. From [this fork's releases](https://github.com/TeebooTed/cardkeep/releases/latest) download
+   `CardKeep-<version>-macos.zip`, unzip it and drag `CardKeep.app` into Applications. It runs on macOS 12 or later,
+   Apple silicon and Intel.
+2. It is not signed with an Apple Developer ID: the first time, Control-click it and choose *Open*. If macOS says it
+   "is damaged", run `xattr -dr com.apple.quarantine /Applications/CardKeep.app` once.
+3. Pair with the phone the same way as on Windows: *Sync with phone*, then *Scan with webcam* or paste the code.
+
+The Mac app is the Windows app's desktop layout with Mac keys (⌘F / ⌘N / ⌘S), addresses opening in Apple Maps, and a
+sandbox that allows only outgoing connections, the camera and files you pick. It does not replace itself: *Check for
+updates* shows what's new and opens the download in your browser. `SHA256SUMS-macos.txt` checks the zip, and
+`README-MACOS.txt` in the zip covers the rest.
+
 Each release also lists `SHA256SUMS.txt` to check a download. The full guide (permissions, backups before changing
 phones, building from source) is the Install Manual in [docs/manual/install-manual.md](docs/manual/install-manual.md);
 how to use every screen is in the [User Manual](docs/manual/user-manual.md).
@@ -125,3 +143,9 @@ flutter run
 notifications plugin includes `atlbase.h`; a Build Tools install without ATL fails with "Cannot open include file
 atlbase.h"). Add it with `winget install Microsoft.VisualStudio.2022.Community --override "--add Microsoft.VisualStudio.Workload.NativeDesktop --add Microsoft.VisualStudio.Component.VC.ATL"`
 or in the Visual Studio Installer → Modify → Individual components.
+
+**Mac app:** `flutter run -d macos` / `flutter build macos --release` (the app is
+`build/macos/Build/Products/Release/CardKeep.app`). Needs Xcode, CocoaPods and CMake + Ninja for the OpenCV build
+(`brew install cmake ninja`). The first build compiles OpenCV for both Mac CPUs and takes a while. CI builds and zips it on
+`macos-15` ([.github/workflows/macos.yml](.github/workflows/macos.yml)); *Actions → macOS → Run workflow* makes a test
+zip from any branch.

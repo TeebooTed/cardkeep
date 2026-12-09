@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../platform/platform_info.dart';
 import '../settings/settings_repository.dart';
 
 /// Every outbound link goes through here (spec §5): web, tel, sms, mailto and
@@ -53,7 +54,12 @@ class LinkLauncher {
     return u == null ? false : open(u);
   }
 
-  Future<bool> map(String address) => open(Uri.parse('geo:0,0?q=${Uri.encodeComponent(address)}'));
+  /// macOS has no handler for geo: links, so the Mac opens the address in Apple Maps.
+  Future<bool> map(String address) => open(mapUri(address));
+
+  static Uri mapUri(String address) => PlatformInfo.isMacOS
+      ? Uri.https('maps.apple.com', '/', {'q': address})
+      : Uri.parse('geo:0,0?q=${Uri.encodeComponent(address)}');
 
   /// "Check on web": "{first} {last} {company}" in the chosen search engine.
   Future<bool> webCheck(SearchEngine engine, List<String?> parts) =>

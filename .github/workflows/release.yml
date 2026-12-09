@@ -21,7 +21,9 @@ env:
 
 jobs:
   android:
-    if: ${{ github.event_name == 'push' }}
+    # Signing secrets live only in the upstream repository; the macOS fork releases its
+    # Mac zip from macos.yml, so a tag there skips this job (and the Windows one after it).
+    if: ${{ github.event_name == 'push' && github.repository == 'AxialForge/cardkeep' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

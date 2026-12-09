@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// What the app is running on, in the few ways that matter here. Tests set
 /// [override] instead of the real platform.
-enum AppPlatform { android, ios, windows, other }
+enum AppPlatform { android, ios, windows, macos, other }
 
 class PlatformInfo {
   PlatformInfo._();
@@ -19,14 +19,20 @@ class PlatformInfo {
       TargetPlatform.android => AppPlatform.android,
       TargetPlatform.iOS => AppPlatform.ios,
       TargetPlatform.windows => AppPlatform.windows,
+      TargetPlatform.macOS => AppPlatform.macos,
       _ => AppPlatform.other,
     };
   }
 
-  /// The Windows app (the one that syncs with the phone).
-  static bool get isDesktop => current == AppPlatform.windows;
+  /// The desktop app (the one that syncs with the phone): Windows or Mac.
+  static bool get isDesktop => isWindows || isMacOS;
+  static bool get isWindows => current == AppPlatform.windows;
+  static bool get isMacOS => current == AppPlatform.macos;
   static bool get isAndroid => current == AppPlatform.android;
   static bool get isPhone => current == AppPlatform.android || current == AppPlatform.ios;
+
+  /// What the desktop is called in the app's wording: "this Mac" or "this PC".
+  static String get computerName => isMacOS ? 'Mac' : 'PC';
 
   /// Scanning needs the camera and on-phone text reading (ML Kit): phones only.
   static bool get canScan => isPhone;
@@ -41,5 +47,9 @@ class PlatformInfo {
   static bool get hasReminders => isAndroid;
 
   /// The phone installs a new APK; the Windows app swaps in a new folder (WindowsUpdater).
-  static bool get canSelfUpdate => isAndroid || isDesktop;
+  static bool get canSelfUpdate => isAndroid || isWindows;
+
+  /// The Mac checks GitHub for a newer version and opens its download; it does not
+  /// replace itself (MacUpdater). Everything that self-updates can check too.
+  static bool get canCheckUpdates => canSelfUpdate || isMacOS;
 }

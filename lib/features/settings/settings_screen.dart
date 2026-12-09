@@ -40,7 +40,7 @@ List<String> visibleSettingsSections() => [
   for (final s in settingsSections)
     if (!(s == 'Reminders' && !PlatformInfo.hasReminders) &&
         !(s == 'Privacy' && !PlatformInfo.hasPhoneLock) &&
-        !(s == 'Updates' && !PlatformInfo.canSelfUpdate))
+        !(s == 'Updates' && !PlatformInfo.canCheckUpdates))
       s,
 ];
 
@@ -279,7 +279,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                     ),
                   ),
-                  if (PlatformInfo.canSelfUpdate) ...[
+                  if (PlatformInfo.canCheckUpdates) ...[
                     _heading('Updates'),
                     Panel(
                       padding: EdgeInsets.zero,
