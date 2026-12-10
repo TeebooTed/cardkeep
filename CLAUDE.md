@@ -10,7 +10,8 @@ labels are CardKeep.
 ## Non-negotiables
 
 - **Nothing leaves the device** unless the user turns it on (LAN sync, "Fetch details from link cards", the update
-  check: a manual button plus an opt-in startup check, off by default). On-device OCR only. No analytics, telemetry or crash reporting service.
+  check: a manual button plus an opt-in startup check, off by default; Solid pod sync on the desktop, off until the
+  user signs in to a pod they choose, and only to that pod). On-device OCR only. No analytics, telemetry or crash reporting service.
 - **Every link opens in the default app** via `LinkLauncher` (`url_launcher`, external mode): web, tel, sms,
   mailto, maps. No in-app web view.
 - **Never hard-delete** outside the purge job. Deletes are tombstones (`deleted_at`) so sync can propagate them.
@@ -221,10 +222,29 @@ phone test sheet in `docs/phone-tests/`; the owner tests on a real phone only th
 - **Reader version drift**: Tesseract 4.1 (CI's 22.04), 5.3 and 5.5 read borderline letters differently ("Elena" vs
   "Flena" on the serif fixture). Reading tests assert the *safe* outcome (right name; clean → saved, corrected →
   waits in Review), not that every card saves itself.
+- **Solid pod sync** (`lib/core/solid/`, UI `lib/features/solid/` + `settings/solid_panel.dart`, desktop only): the
+  pod is a `SyncEngine` peer with id `solid:<address book url>`, so merges, tombstones and conflicts are the LAN ones.
+  `PodSync` pulls (conditional GETs by ETag) then pushes (PUT with If-Match; a 412 means pull again, and the cursor is
+  only acknowledged when nothing came back stale). Every row travels as a `ck:Row` node in its person's
+  `Person/<id>/index.ttl` (shared tables in `cardkeep/*.ttl`); the vCard triples are a *view* for other apps, and
+  `ck:view` / `ck:members` record what CardKeep last wrote so another app's edit is found by diffing against it.
+  Keep triples and group members CardKeep doesn't know (`foreignPart`); an email or phone removed elsewhere becomes
+  `former`, never deleted. Ids made for imported people are uuid v5 of the document, so two desktops importing the
+  same book agree. Sign-in is Solid-OIDC with PKCE, dynamic client registration and a loopback redirect opened in the
+  system browser; DPoP keys are ES256 (pointycastle). The session file is chmod 600 in `appDataDirectory()/solid/`.
+  CardKeep writes its own `.acl` on a new book and refuses a book an anonymous GET can read (many servers leave the
+  pod root public). Test against a real server: a local Community Solid Server 7.3 plus `tool/solid_test_server.py`
+  (`setup` makes the account; `login` plays the browser), then `CARDKEEP_SOLID_SERVER=http://localhost:3000/ flutter
+  test test/solid`; without the variable those tests skip and `fake_pod.dart` covers the rest. CI does this in
+  `linux.yml`.
 - **`flutter create` re-resolves packages** even after `git checkout pubspec.lock`: run
   `flutter pub get --enforce-lockfile` afterwards, or builds and analyze use newer packages than the lock.
 
 ## Unverified
+
+Solid pod sync has only been run against Community Solid Server 7.3 (WAC). Not yet against NSS (solidcommunity.net),
+Inrupt's ESS (ACP access control instead of `.acl`), or on the Mac and Windows apps (built, not tried); the SolidOS
+round trip was tested with documents written the way SolidOS writes them, not with SolidOS itself.
 
 The Mac app on real hardware: the AVFoundation webcam scanner, the sandbox with file import/export and drag-and-drop,
 and the macOS 15 local-network prompt have only been built in CI, not tried on a Mac. The Linux V4L2 scanner with a

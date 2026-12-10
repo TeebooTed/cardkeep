@@ -68,7 +68,7 @@ void main() {
     }
   });
 
-  test('the only network use is an update check (a documented, opt-in call to GitHub)', () {
+  test('the only network use is the update check and the opt-in Solid pod the person names', () {
     final hosts = <String>{};
     for (final f in Directory(
       'lib',
@@ -88,6 +88,13 @@ void main() {
       'schemas.android.com',
       'www.w3.org',
       'localhost',
+      // Solid pod sync (desktop, off until the person signs in to a pod they choose): the sign-in
+      // comes back to this computer; the rest are vocabulary names in the data, never fetched, and
+      // the example shown in the WebID box.
+      '127.0.0.1',
+      'purl.org',
+      'teebooted.github.io',
+      'you.solidcommunity.net',
     };
     final unexpected = hosts
         .where((h) => !allowed.contains(h) && !h.endsWith('.') && !h.endsWith('.example') && !h.contains('example.'))

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
+import '../../core/platform/platform_info.dart';
 import 'conflict_view.dart';
 import 'sync_providers.dart';
 
@@ -21,6 +22,19 @@ final conflictGroupsProvider = FutureProvider.autoDispose<List<ConflictGroup>>((
 class ConflictsScreen extends ConsumerWidget {
   const ConflictsScreen({super.key});
 
+  /// "this phone", "this Mac", "this PC".
+  static String get here => PlatformInfo.isPhone ? 'this phone' : 'this ${PlatformInfo.computerName}';
+
+  /// Where [peerIds]' values came from: the pod, the paired computer or phone.
+  static String there(Iterable<String> peerIds) {
+    final pod = peerIds.where((p) => p.startsWith('solid:')).length;
+    if (pod > 0 && pod == peerIds.length) return 'your pod';
+    if (pod > 0) return 'the other side';
+    return PlatformInfo.isPhone ? 'your PC' : 'your phone';
+  }
+
+  static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
   Future<void> _resolve(BuildContext context, WidgetRef ref, ConflictItem item, {required bool mine}) async {
     final engine = await ref.read(syncEngineProvider.future);
     if (mine) {
@@ -33,13 +47,14 @@ class ConflictsScreen extends ConsumerWidget {
 
   Future<void> _all(BuildContext context, WidgetRef ref, List<ConflictGroup> groups, {required bool mine}) async {
     final n = groups.fold<int>(0, (a, g) => a + g.items.length);
+    final other = there([for (final g in groups) for (final i in g.items) i.conflict.peerId]);
     final ok = await confirm(
       context,
-      title: mine ? 'Keep this phone\'s values?' : 'Use your PC\'s values?',
+      title: mine ? 'Keep $here\'s values?' : 'Use $other\'s values?',
       message: mine
-          ? 'For all $n fields, the values on this phone stay and replace the PC\'s at the next sync.'
-          : 'For all $n fields, this phone takes the PC\'s values.',
-      action: mine ? 'Keep this phone\'s' : 'Use the PC\'s',
+          ? 'For all $n fields, the values on $here stay and replace $other\'s at the next sync.'
+          : 'For all $n fields, $here takes $other\'s values.',
+      action: mine ? 'Keep $here\'s' : 'Use $other\'s',
     );
     if (!ok) return;
     final engine = await ref.read(syncEngineProvider.future);
@@ -53,7 +68,7 @@ class ConflictsScreen extends ConsumerWidget {
       }
     }
     ref.invalidate(conflictGroupsProvider);
-    if (context.mounted) showMessage(context, 'Done. The choices reach your PC at the next sync.');
+    if (context.mounted) showMessage(context, 'Done. The choices reach $other at the next sync.');
   }
 
   @override
@@ -68,21 +83,22 @@ class ConflictsScreen extends ConsumerWidget {
         ),
         data: (list) {
           if (list.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.check_circle_outline,
               title: 'Nothing to choose',
-              message: 'Every change from your PC fits with this phone.',
+              message: 'Every change from ${there(const [])} fits with $here.',
             );
           }
           final n = list.fold<int>(0, (a, g) => a + g.items.length);
+          final other = there([for (final g in list) for (final i in g.items) i.conflict.peerId]);
           return ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                 child: Text(
-                  '$n field${n == 1 ? '' : 's'} changed on this phone and on your PC at about the same time. Until you '
-                  'choose, each device keeps its own value. Nothing is lost.',
+                  '$n field${n == 1 ? '' : 's'} changed on $here and in $other at about the same time. Until you '
+                  'choose, each side keeps its own value. Nothing is lost.',
                   style: AppText.secondary,
                 ),
               ),
@@ -94,11 +110,11 @@ class ConflictsScreen extends ConsumerWidget {
                   children: [
                     OutlinedButton(
                       onPressed: () => _all(context, ref, list, mine: true),
-                      child: const Text('Keep all this phone\'s'),
+                      child: Text('Keep all $here\'s'),
                     ),
                     OutlinedButton(
                       onPressed: () => _all(context, ref, list, mine: false),
-                      child: const Text('Use all the PC\'s'),
+                      child: Text('Use all $other\'s'),
                     ),
                   ],
                 ),
@@ -115,14 +131,14 @@ class ConflictsScreen extends ConsumerWidget {
                         Text(item.fieldLabel, style: AppText.bodyStrong),
                         const SizedBox(height: 6),
                         _Choice(
-                          who: 'On this phone',
+                          who: _cap('on $here'),
                           value: item.mine,
                           action: 'Keep this',
                           onTap: () => _resolve(context, ref, item, mine: true),
                         ),
                         const SizedBox(height: 8),
                         _Choice(
-                          who: 'On your PC',
+                          who: _cap('in ${there([item.conflict.peerId])}'),
                           value: item.theirs,
                           action: 'Use this',
                           onTap: () => _resolve(context, ref, item, mine: false),

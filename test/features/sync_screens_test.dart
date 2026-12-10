@@ -284,7 +284,7 @@ void main() {
       expect(find.text('pc notes'), findsOneWidget);
       expect(find.text('phone last'), findsOneWidget);
       expect(find.text('Keep all this phone\'s'), findsOneWidget);
-      expect(find.text('Use all the PC\'s'), findsOneWidget);
+      expect(find.text('Use all your PC\'s'), findsOneWidget);
       await finish(tester);
     });
 
@@ -302,10 +302,10 @@ void main() {
       await seed(tester);
       await start(tester, const SyncHostState(phase: SyncHostPhase.ready), at: '/sync/conflicts');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Use all the PC\'s'));
+      await tester.tap(find.text('Use all your PC\'s'));
       await tester.pumpAndSettle();
       expect(find.text('Use your PC\'s values?'), findsOneWidget);
-      await tapAndWait(tester, find.text('Use the PC\'s'));
+      await tapAndWait(tester, find.text('Use your PC\'s'));
       final open = await tester.runAsync(() => SyncEngine(db).openConflictCount());
       expect(open, 0);
       expect(find.text('Nothing to choose'), findsOneWidget);

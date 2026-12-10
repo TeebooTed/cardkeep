@@ -14,8 +14,18 @@ All notable changes to CardKeep. Format: [Keep a Changelog](https://keepachangel
 - A photo from a file is judged on its own resolution, so a card lying on a desk with room around it is not flagged "Move closer". Live phone captures are judged as before.
 - QR codes on cards are read on the desktop too, and the card's logo cut-out leaves the code out.
 
+**Solid pod (Mac, Linux and Windows apps, optional)**
+
+- **Sync with your Solid pod**: Settings, **Solid pod**. Sign in with your WebID or pod provider in your own browser (CardKeep never sees the password), pick an address book or make a new private one, and CardKeep keeps contacts, companies, roles, events, tags, follow-ups and notes in step with it. Card photos stay on the computer.
+- **One library on several computers**: each desktop syncs with the same pod; edits on both sides merge field by field, and a true clash (the same field changed on both sides within two minutes) lands in Sync conflicts to pick from, as with the phone.
+- **Readable by other Solid apps**: people are written as a standard SolidOS address book (vCard), with tags as groups, so SolidOS and other contact apps see them; CardKeep's extra detail rides along in its own vocabulary. Edits made in those apps come back into CardKeep; an email or phone removed there is kept as a former contact point, not erased.
+- **Import from a pod**: choosing an address book that already has people brings them in, groups included; members and data CardKeep doesn't know are left as they are.
+- **Back up to the pod**: the pod holds a full copy of the library, so a new computer that signs in gets everything back.
+- Private by default: a new address book is readable by you alone, CardKeep checks it is not public before using one, and refuses a public one. Syncs automatically every 10 minutes (or 5, 30, 60, or only when you press **Sync now**) while the app is open; **Disconnect** forgets the sign-in on this computer and leaves both copies.
+
 ### Changed
 
+- Sync conflicts say whose value is whose ("this Mac", "your phone", "your pod") instead of always "the PC".
 - The parser knows professional titles (attorney, counsel, accountant, CPA, advisor, broker, realtor, physician, nurse, dentist, pharmacist, therapist, professor, editor, producer). Plural firm names ("Harbor Advisors") stay companies.
 - A name the reader got one letter wrong next to an email that spells it ("Flena Vasquez", elena@) takes the email's spelling and waits in Review instead of saving itself.
 

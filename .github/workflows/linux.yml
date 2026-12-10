@@ -56,6 +56,18 @@ jobs:
         run: |
           export LD_LIBRARY_PATH="$HOME/tesseract-bundle" TESSDATA_PREFIX="$HOME/tesseract-bundle/tessdata"
           flutter test test/desktop test/update test/parser test/scan/desktop_reading_test.dart
+      # Solid pod sync against a real pod server: a throwaway Community Solid Server on this
+      # runner, with a test account the sign-in is scripted for (tool/solid_test_server.py).
+      - name: Solid pod tests on a local Community Solid Server
+        run: |
+          mkdir -p ~/css && cd ~/css
+          npm install --no-audit --no-fund @solid/community-server@7.3.1 > /dev/null
+          nohup node_modules/.bin/community-solid-server -c @css:config/file.json -f ~/css/data \
+            -p 3000 -b http://localhost:3000/ -l warn > ~/css/server.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:3000/.well-known/openid-configuration > /dev/null && break; sleep 1; done
+          cd "$GITHUB_WORKSPACE"
+          python3 -I tool/solid_test_server.py setup http://localhost:3000/ alice@example.org s3cret-pass alice
+          CARDKEEP_SOLID_SERVER=http://localhost:3000/ flutter test test/solid
       - name: The installer script is clean
         run: shellcheck linux/packaging/install.sh
       - name: Build the Linux app

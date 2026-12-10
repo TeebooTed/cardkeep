@@ -56,11 +56,19 @@ void main() {
       expect(win, isNot(contains('Privacy')));
       expect(win, containsAll(['Appearance', 'Contacts', 'Backups', 'Data', 'Updates', 'Help', 'About']));
       expect(win, isNot(contains('Card photos')), reason: 'Windows has no card reader yet');
+      expect(win, contains('Solid pod'), reason: 'every desktop can sync with a pod');
       PlatformInfo.override = AppPlatform.android;
-      expect(visibleSettingsSections(), [for (final s in settingsSections) if (s != 'Card photos') s]);
+      expect(visibleSettingsSections(), [
+        for (final s in settingsSections)
+          if (s != 'Card photos' && s != 'Solid pod') s,
+      ]);
       for (final desk in [AppPlatform.macos, AppPlatform.linux]) {
         PlatformInfo.override = desk;
-        expect(visibleSettingsSections(), contains('Card photos'), reason: '$desk reads card photo folders');
+        expect(
+          visibleSettingsSections(),
+          containsAll(['Card photos', 'Solid pod']),
+          reason: '$desk reads card photo folders',
+        );
       }
     });
   });

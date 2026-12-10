@@ -51,6 +51,9 @@ CardKeep is **a business card organizer that keeps everything on your phone**. P
   sets CardKeep up, and teaches the main features with short animated lessons and first-visit tips. Help & tips in the
   menu has searchable lessons and answers, replays the tour, and adds or removes six demo contacts.
 - **Updates from inside the app** (Settings → Updates), only when you ask.
+- **Solid pod sync on the computer (optional).** Sign in to your own Solid pod and CardKeep keeps the library in a
+  private SolidOS address book there: one library across several computers, a copy in your pod, contacts other Solid
+  apps can read and edit, and import of an address book you already have. Card photos stay on the computer.
 
 <p>
   <img src="docs/screenshots/scan-camera.png" width="160" alt="Scanner">
@@ -136,6 +139,9 @@ how to use every screen is in the [User Manual](docs/manual/user-manual.md).
   phones. Google's ML Kit usage logging is switched off.
 - *Sync to desktop* (when you open it) makes the phone listen on your own Wi-Fi only, with a certificate made on the phone that your PC pins from the QR code. Nothing goes through the internet or a cloud, and Delete everything also unpairs the PC.
 - *App lock* (Settings, Privacy) asks your phone to check it is you before CardKeep opens. It is a door, not a safe: the library on the phone is not encrypted.
+- *Solid pod* (desktop apps, off until you sign in) sends your contacts to the pod you choose and nowhere else. You sign
+  in on your pod provider's own page in your browser; CardKeep keeps a sign-in token (not your password) in its own
+  folder, readable by you only. A new address book is private to you, and CardKeep won't sync with one anyone can read.
 - Reminders hide the contact on the lock screen; *Hide in recent apps* (Settings) keeps the app out of the app switcher.
 
 ## What's next

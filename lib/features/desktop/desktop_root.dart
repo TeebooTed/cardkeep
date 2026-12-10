@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme.dart';
+import '../solid/solid_pod.dart';
 import 'card_folder.dart';
 import 'desktop_actions.dart';
 import 'desktop_intents.dart';
@@ -37,6 +38,8 @@ class _DesktopRootState extends ConsumerState<DesktopRoot> {
     // The remembered card photo folder: read what arrived while CardKeep was closed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(ref.read(cardFolderProvider.notifier).start());
+      // The Solid pod used last time, if one is connected: sync what changed meanwhile.
+      if (mounted) unawaited(ref.read(solidProvider.notifier).start());
     });
   }
 

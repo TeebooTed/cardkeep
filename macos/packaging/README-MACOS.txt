@@ -48,6 +48,15 @@ use the camera. Or tap Copy code text on the phone and paste it into the Mac. Ke
 the same Wi-Fi. The Mac only ever calls the phone, so the firewall needs no change; if
 macOS asks whether CardKeep may find devices on your local network, choose Allow.
 
+Sync with your Solid pod (optional)
+-----------------------------------
+Settings, Solid pod: type your WebID or pick your pod provider and sign in on its page in
+your browser. Then use an address book in the pod or make a new private one. CardKeep keeps
+contacts, companies, events, tags, follow-ups and notes in step with the pod (card photos
+stay here), so several computers can share one library and other Solid apps can read it.
+Only the pod you chose is contacted, and only while you are signed in. Disconnect forgets
+the sign-in on this Mac and leaves your contacts on both sides.
+
 Keys
 ----
 Command-F searches, Command-N adds a contact, Command-S saves, Esc goes back.

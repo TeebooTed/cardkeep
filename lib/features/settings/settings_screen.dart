@@ -20,6 +20,7 @@ import 'card_folder_panel.dart';
 import 'delete_everything_dialog.dart';
 import 'place_categories_screen.dart';
 import 'settings_widgets.dart';
+import 'solid_panel.dart';
 import 'theme_picker.dart';
 import 'update_sheet.dart';
 
@@ -28,6 +29,7 @@ const settingsSections = [
   'Appearance',
   'Contacts',
   'Card photos',
+  'Solid pod',
   'Reminders',
   'Privacy',
   'Backups',
@@ -42,6 +44,7 @@ List<String> visibleSettingsSections() => [
   for (final s in settingsSections)
     if (!(s == 'Reminders' && !PlatformInfo.hasReminders) &&
         !(s == 'Card photos' && !(PlatformInfo.isMacOS || PlatformInfo.isLinux)) &&
+        !(s == 'Solid pod' && !PlatformInfo.isDesktop) &&
         !(s == 'Privacy' && !PlatformInfo.hasPhoneLock) &&
         !(s == 'Updates' && !PlatformInfo.canCheckUpdates))
       s,
@@ -227,6 +230,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     _heading('Card photos'),
                     const CardFolderPanel(),
                   ],
+                  if (PlatformInfo.isDesktop) ...[_heading('Solid pod'), const SolidPanel()],
                   _heading('Backups'),
                   Panel(
                     padding: EdgeInsets.zero,
