@@ -246,6 +246,19 @@ class SolidController extends Notifier<SolidState> {
     await _begin(book);
   }
 
+  /// Syncs with the address book at an address the person pasted: one CardKeep
+  /// didn't find by itself (an unusual folder, no type index, someone else's pod).
+  Future<void> openBook(String address) async {
+    state = state.copyWith(progress: 'Opening the address book…', clearProblem: true);
+    try {
+      final book = await AddressBooks(_pod(), _http).open(address);
+      state = state.copyWith(clearProgress: true);
+      await useBook(book);
+    } on Exception catch (e) {
+      state = state.copyWith(problem: _say(e), clearProgress: true);
+    }
+  }
+
   /// Makes a new private address book in the pod and syncs with it.
   Future<void> createBook() async {
     state = state.copyWith(progress: 'Making a private address book…', clearProblem: true);

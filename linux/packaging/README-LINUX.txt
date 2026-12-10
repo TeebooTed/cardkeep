@@ -54,6 +54,7 @@ Settings, Solid pod: type your WebID or pick your pod provider and sign in on it
 your browser. Then use an address book in the pod or make a new private one. CardKeep keeps
 contacts, companies, events, tags, follow-ups and notes in step with the pod (card photos
 stay here), so several computers can share one library and other Solid apps can read it.
+If your address book isn't listed, press "Use another address book..." and paste its address.
 Only the pod you chose is contacted, and only while you are signed in. Disconnect forgets
 the sign-in on this computer and leaves your contacts on both sides.
 

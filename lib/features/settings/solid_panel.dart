@@ -34,6 +34,13 @@ class _SolidPanelState extends ConsumerState<SolidPanel> {
     ref.read(solidProvider.notifier).connect(v);
   }
 
+  /// Asks for the address of an address book CardKeep didn't find, then syncs with it.
+  Future<void> _openOther(BuildContext context) async {
+    final address = await showDialog<String>(context: context, builder: (_) => const AddressBookAddressDialog());
+    if (address == null || address.trim().isEmpty || !mounted) return;
+    await ref.read(solidProvider.notifier).openBook(address);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(solidProvider);
@@ -93,7 +100,8 @@ class _SolidPanelState extends ConsumerState<SolidPanel> {
             const SizedBox(height: 8),
             Text(
               s.books.isEmpty
-                  ? 'Your pod has no address book yet. CardKeep makes a private one, then copies your contacts into it.'
+                  ? 'CardKeep found no address book in your pod. It can make a private one and copy your contacts '
+                        'into it, or sync with one that is somewhere else.'
                   : 'Sync with an address book already in your pod (its contacts come into CardKeep too), or make a new one.',
               style: AppText.secondary,
             ),
@@ -115,6 +123,10 @@ class _SolidPanelState extends ConsumerState<SolidPanel> {
                   onPressed: s.progress == null ? c.createBook : null,
                   icon: const Icon(Icons.create_new_folder_outlined),
                   label: const Text('Make a new private address book'),
+                ),
+                OutlinedButton(
+                  onPressed: s.progress == null ? () => _openOther(context) : null,
+                  child: const Text('Use another address book…'),
                 ),
                 TextButton(onPressed: c.disconnect, child: const Text('Cancel')),
               ],
@@ -207,4 +219,62 @@ class _SolidPanelState extends ConsumerState<SolidPanel> {
     ];
     return 'Synced $when${what.isEmpty ? ', nothing new' : ': ${what.join(', ')}'}.';
   }
+}
+
+/// "Use another address book": the address of one CardKeep didn't find by itself.
+class AddressBookAddressDialog extends StatefulWidget {
+  const AddressBookAddressDialog({super.key});
+
+  @override
+  State<AddressBookAddressDialog> createState() => _AddressBookAddressDialogState();
+}
+
+class _AddressBookAddressDialogState extends State<AddressBookAddressDialog> {
+  final _address = TextEditingController();
+
+  @override
+  void dispose() {
+    _address.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.of(context).pop(_address.text.trim());
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Use another address book'),
+    content: SizedBox(
+      width: 440,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Paste the address of the address book\'s folder or its index.ttl. In SolidOS, open the address book '
+            'and copy the address from the browser.',
+            style: AppText.secondary,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _address,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(
+              labelText: 'Address book',
+              hintText: 'https://you.solidcommunity.net/contacts/',
+            ),
+            onSubmitted: (_) => _done(),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+      ListenableBuilder(
+        listenable: _address,
+        builder: (context, _) =>
+            FilledButton(onPressed: _address.text.trim().isEmpty ? null : _done, child: const Text('Use this')),
+      ),
+    ],
+  );
 }

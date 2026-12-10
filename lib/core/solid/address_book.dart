@@ -5,10 +5,10 @@ import 'pod_client.dart';
 import 'rdf.dart';
 import 'solid_auth.dart';
 
-/// An address book in the pod (its index document's `#this`).
 /// Linked Data Platform: container listings.
 const ldpNs = 'http://www.w3.org/ns/ldp#';
 
+/// An address book in the pod (its index document's `#this`).
 class AddressBookRef {
   final String url;
   final String title;
@@ -172,6 +172,45 @@ class AddressBooks {
       body: writeTurtle(g, base: url, prefixes: podPrefixes),
     );
     if (!r.ok) throw PodException('Your pod would not make the address book private (${r.status}).', status: r.status);
+  }
+
+  /// The address book at an address the person typed or pasted: the book's
+  /// folder (`.../contacts/`), its `index.ttl`, or the book itself
+  /// (`index.ttl#this`), with or without the trailing slash on the folder.
+  /// Throws [PodException] with a sentence to show when it is not one.
+  Future<AddressBookRef> open(String input) async {
+    final typed = input.trim();
+    final uri = Uri.tryParse(typed);
+    if (uri == null || !(uri.isScheme('https') || uri.isScheme('http')) || uri.host.isEmpty) {
+      throw const PodException('Paste the address book\'s web address, starting with https://.');
+    }
+    final bare = uri.removeFragment().toString();
+    final candidates = <String>[
+      if (bare.endsWith('/')) '${bare}index.ttl' else ...[bare, '$bare/index.ttl'],
+    ];
+    for (final doc in candidates) {
+      final Graph? graph;
+      try {
+        graph = (await pod.getRdf(doc))?.graph;
+      } on PodException catch (e) {
+        if (e.status == 401 || e.status == 403) {
+          throw const PodException(
+            'The pod says you may not open that address book. Ask its owner to share it with you.',
+          );
+        }
+        if (e.status == null) continue; // A web page or other file, not linked data.
+        rethrow;
+      }
+      if (graph == null) continue;
+      final books = graph.subjects(rdfType, const Iri('${vcardNs}AddressBook')).whereType<Iri>().toList();
+      if (books.isEmpty) continue;
+      // The one the person pointed at, else SolidOS's `#this`, else the first.
+      final wanted = uri.hasFragment ? uri.toString() : '$doc#this';
+      final book = books.firstWhere((b) => b.value == wanted, orElse: () => books.first);
+      final title = graph.text(book, '${dcNs}title') ?? graph.text(book, '${dctNs}title') ?? 'Contacts';
+      return AddressBookRef(book.value, title);
+    }
+    throw PodException('There is no address book at $typed. Check the address, and that you are allowed to open it.');
   }
 
   /// True when someone not signed in can read [url]: CardKeep refuses to sync

@@ -20,6 +20,7 @@ All notable changes to CardKeep. Format: [Keep a Changelog](https://keepachangel
 - **One library on several computers**: each desktop syncs with the same pod; edits on both sides merge field by field, and a true clash (the same field changed on both sides within two minutes) lands in Sync conflicts to pick from, as with the phone.
 - **Readable by other Solid apps**: people are written as a standard SolidOS address book (vCard), with tags as groups, so SolidOS and other contact apps see them; CardKeep's extra detail rides along in its own vocabulary. Edits made in those apps come back into CardKeep; an email or phone removed there is kept as a former contact point, not erased.
 - **Import from a pod**: choosing an address book that already has people brings them in, groups included; members and data CardKeep doesn't know are left as they are.
+- **Use another address book…**: paste the address of a book CardKeep didn't find by itself (a folder of your own, or one someone shared with you): its folder, its `index.ttl` or the book itself all work.
 - **Back up to the pod**: the pod holds a full copy of the library, so a new computer that signs in gets everything back.
 - Private by default: a new address book is readable by you alone, CardKeep checks it is not public before using one, and refuses a public one. Syncs automatically every 10 minutes (or 5, 30, 60, or only when you press **Sync now**) while the app is open; **Disconnect** forgets the sign-in on this computer and leaves both copies.
 

@@ -5,6 +5,7 @@ import 'package:card_organizer/core/contacts/contact_models.dart';
 import 'package:card_organizer/core/db/database.dart';
 import 'package:card_organizer/core/images/image_store.dart';
 import 'package:card_organizer/core/platform/platform_info.dart';
+import 'package:card_organizer/core/solid/address_book.dart';
 import 'package:card_organizer/core/solid/contact_docs.dart';
 import 'package:card_organizer/core/solid/pod_client.dart';
 import 'package:card_organizer/core/solid/rdf.dart';
@@ -57,7 +58,9 @@ void main() {
   test('connect, make a private address book, sync, carry on after a restart, disconnect', () async {
     var c = app();
     c.listen(solidProvider, (_, _) {});
-    final id = await c.read(contactsRepoProvider).save(ContactDraft(first: 'Priya', last: 'Shah', emails: ['priya@saguarohealth.org']));
+    final id = await c
+        .read(contactsRepoProvider)
+        .save(ContactDraft(first: 'Priya', last: 'Shah', emails: ['priya@saguarohealth.org']));
 
     final ctl = c.read(solidProvider.notifier);
     await ctl.connect(server.issuer);
@@ -101,8 +104,65 @@ void main() {
     expect(c.read(solidProvider).phase, SolidPhase.off);
     expect(await files.session(), isNull);
     expect(await pod.getRdf(doc), isNotNull);
-    expect((await db.customSelect('SELECT COUNT(*) AS n FROM people WHERE deleted_at IS NULL').getSingle()).read<int>('n'), 1);
+    expect(
+      (await db.customSelect('SELECT COUNT(*) AS n FROM people WHERE deleted_at IS NULL').getSingle()).read<int>('n'),
+      1,
+    );
     c.dispose();
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('use another address book: a private one by its address, and never a public one', () async {
+    final c = app();
+    addTearDown(c.dispose);
+    c.listen(solidProvider, (_, _) {});
+    final ctl = c.read(solidProvider.notifier);
+    await ctl.connect(server.issuer);
+    expect(c.read(solidProvider).phase, SolidPhase.choosing, reason: '${c.read(solidProvider).problem}');
+
+    final session = (await SolidFiles(Directory(p.join(tmp.path, 'solid'))).session())!;
+    final pod = PodClient(session, http0);
+    final books = AddressBooks(pod, http0);
+    final root = await books.storage();
+
+    // A book in a folder nobody lists, shared with everyone.
+    final open = '${root}shared-${DateTime.now().microsecondsSinceEpoch}/';
+    addTearDown(() async {
+      for (final doc in ['${open}index.ttl', '$open.acl', open]) {
+        try {
+          await pod.delete(doc);
+        } on PodException {
+          // Already gone.
+        }
+      }
+    });
+    final put = await pod.putTurtle(
+      '${open}index.ttl',
+      '@prefix vcard: <$vcardNs>.\n<#this> a vcard:AddressBook; <${dcNs}title> "Open book".\n',
+    );
+    expect(put.status, lessThan(300));
+    final acl = await pod.putTurtle('$open.acl', '''
+@prefix acl: <http://www.w3.org/ns/auth/acl#>.
+<#owner> a acl:Authorization; acl:agent <${server.webId}>; acl:accessTo <./>; acl:default <./>;
+  acl:mode acl:Read, acl:Write, acl:Control.
+<#everyone> a acl:Authorization; acl:agentClass <http://xmlns.com/foaf/0.1/Agent>; acl:accessTo <./>;
+  acl:default <./>; acl:mode acl:Read.
+''');
+    expect(acl.status, lessThan(300));
+    await ctl.openBook(open);
+    expect(c.read(solidProvider).phase, SolidPhase.choosing, reason: 'a book anyone can read is refused');
+    expect(c.read(solidProvider).problem, contains('can be read by anyone'));
+
+    // A private one, typed as its folder without the slash.
+    final private = await books.create(title: 'Elsewhere');
+    await ctl.openBook(private.folder.substring(0, private.folder.length - 1));
+    final s = c.read(solidProvider);
+    expect(s.problem, isNull);
+    expect(s.phase, SolidPhase.ready);
+    expect(s.book!.url, private.url);
+    expect(s.book!.title, 'Elsewhere');
+    expect(s.last, isNotNull, reason: 'it synced straight away');
+
+    await ctl.disconnect();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('a WebID that is not there says so, and nothing is kept', () async {
