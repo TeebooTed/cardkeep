@@ -308,7 +308,8 @@ class CardFolderController extends Notifier<CardFolderState> {
         await worker.waitForRoom();
         try {
           final bytes = await file.readAsBytes();
-          await worker.add(ScanJob(Uint8List.fromList(bytes), fromFile: true, onDone: finished));
+          // pile: a photo of several cards becomes one entry per card.
+          await worker.add(ScanJob(Uint8List.fromList(bytes), pile: true, fromFile: true, onDone: finished));
         } on FileSystemException {
           finished(const ScanOutcome(failed: true));
         }

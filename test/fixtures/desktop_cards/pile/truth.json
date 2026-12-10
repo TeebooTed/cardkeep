@@ -1,0 +1,31 @@
+{
+  "three_cards": [
+    {
+      "first": "Dana",
+      "last": "Reyes",
+      "company": "Harbor & Pine Logistics",
+      "title": "Director of Partnerships",
+      "phone": "+16025550142",
+      "email": "dana.reyes@harborpine.com",
+      "qr": null
+    },
+    {
+      "first": "Marcus",
+      "last": "Chen",
+      "company": "Brightline Analytics",
+      "title": "Senior Software Engineer",
+      "phone": "+14805550199",
+      "email": "marcus.chen@brightline.io",
+      "qr": null
+    },
+    {
+      "first": "Elena",
+      "last": "Vasquez",
+      "company": "Vasquez & Ortega LLP",
+      "title": "Attorney at Law",
+      "phone": "+15205550123",
+      "email": "elena@vasquezortega.law",
+      "qr": null
+    }
+  ]
+}

@@ -153,6 +153,28 @@ def photograph(card, angle, skew, tone, size=(3200, 2400)):
     return bg.filter(ImageFilter.GaussianBlur(1.3))
 
 
+def photograph_many(placed, tone, size=(4032, 3024)):
+    """Several cards on one desk, each at its own spot and angle: (card, cx, cy, angle)."""
+    pw, ph = size
+    bg = desk(pw, ph, tone)
+    for card, fx, fy, angle in placed:
+        cw = pw * 0.36
+        ch = cw * H / W
+        cx, cy = pw * fx, ph * fy
+        t = math.radians(angle)
+        corners = []
+        for sx, sy in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+            x, y = sx * cw / 2, sy * ch / 2
+            corners.append((cx + x * math.cos(t) - y * math.sin(t), cy + x * math.sin(t) + y * math.cos(t)))
+        coeffs = perspective_coeffs([(0, 0), (W, 0), (W, H), (0, H)], corners)
+        warped = card.transform((pw, ph), Image.PERSPECTIVE, coeffs, Image.BICUBIC)
+        mask = Image.new('L', (W, H), 255).transform((pw, ph), Image.PERSPECTIVE, coeffs, Image.BICUBIC)
+        shadow = mask.filter(ImageFilter.GaussianBlur(30)).point(lambda v: v * 0.45)
+        bg.paste((0, 0, 0), (20, 28), shadow)
+        bg.paste(warped, (0, 0), mask)
+    return bg.filter(ImageFilter.GaussianBlur(1.3))
+
+
 cards = [
     ('dana_light', card_light, 4.0, 0.05, (120, 84, 52)),
     ('marcus_dark', card_dark, -6.0, 0.04, (168, 140, 104)),
@@ -165,4 +187,10 @@ for name, make, angle, skew, tone in cards:
     photograph(card, angle, skew, tone).save(f'{OUT}/{name}.jpg', quality=72, optimize=True)
     truth[name] = t
 json.dump(truth, open(f'{OUT}/truth.json', 'w'), indent=2)
+
+# Three cards in one photo (a pile on the desk), and what each says.
+pile = [(card_light()[0], 0.27, 0.30, 3.0), (card_dark()[0], 0.73, 0.33, -4.0), (card_serif()[0], 0.50, 0.74, 2.0)]
+photograph_many(pile, (120, 84, 52)).save(f'{OUT}/pile/three_cards.jpg', quality=72, optimize=True)
+json.dump({'three_cards': [truth['dana_light'], truth['marcus_dark'], truth['elena_serif']]},
+          open(f'{OUT}/pile/truth.json', 'w'), indent=2)
 print('wrote', len(cards), 'photos')

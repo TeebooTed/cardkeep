@@ -111,6 +111,22 @@ void main() {
     expect(waiting.read<int>('n'), 4 - s.saved);
   }, timeout: const Timeout(Duration(minutes: 4)));
 
+  test('a photo of several cards adds each card', () async {
+    File(p.join(folder.path, 'expo table.jpg'))
+      ..writeAsBytesSync(File('$fixtures/pile/three_cards.jpg').readAsBytesSync())
+      ..setLastModifiedSync(DateTime.now().subtract(const Duration(minutes: 1)));
+    c.listen(cardFolderProvider, (_, _) {});
+    await c.read(cardFolderProvider.notifier).choose(folder.path);
+    final s = await idle(c);
+    expect(s.found, 1, reason: 'one photo');
+    expect(s.added, 3, reason: 'three cards in it: ${s.summary}');
+    final waiting = await db.customSelect('SELECT COUNT(*) AS n FROM cards WHERE person_id IS NULL').getSingle();
+    expect((await names()).length + waiting.read<int>('n'), 3);
+    // Clear cards save themselves; one the checks are unsure of waits in Review.
+    expect(s.saved, greaterThanOrEqualTo(2), reason: s.summary);
+    expect((await names()).toSet().difference({'Dana Reyes', 'Marcus Chen', 'Elena Vasquez'}), isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
   test('each photo is read once; a copy of a card already in CardKeep is not added again', () async {
     put('dana_light');
     c.listen(cardFolderProvider, (_, _) {});

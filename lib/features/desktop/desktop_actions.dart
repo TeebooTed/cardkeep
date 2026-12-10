@@ -20,7 +20,8 @@ List<String> imagePaths(Iterable<String> paths) => [
     if (classifyDrop(f) == DropKind.image) f,
 ];
 
-/// Reads card photos the way the phone reads a capture: each card is found,
+/// Reads card photos the way the phone reads a capture: each card is found (all
+/// of them when a photo holds several, up to six),
 /// straightened and read, then lands in the Review queue (or saves itself to
 /// Contacts when it is clean). Where this computer has no card reader (Windows
 /// for now) each arrives as a photo to fill in by hand. Photos are fed to the
@@ -33,7 +34,8 @@ Future<int> addCardPhotos(WidgetRef ref, Iterable<String> paths) async {
     try {
       await worker.waitForRoom();
       final bytes = await File(f).readAsBytes();
-      await worker.add(ScanJob(Uint8List.fromList(bytes), fromFile: true));
+      // pile: a photo of several cards becomes one entry per card.
+      await worker.add(ScanJob(Uint8List.fromList(bytes), pile: true, fromFile: true));
       n++;
     } on FileSystemException {
       // unreadable file: skip it, the count says how many went in

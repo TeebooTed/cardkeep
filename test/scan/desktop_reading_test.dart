@@ -44,8 +44,9 @@ void main() {
   for (final MapEntry(key: name, value: want) in truth.entries) {
     test('reads $name', () async {
       final photo = File('test/fixtures/desktop_cards/$name.jpg').readAsBytesSync();
-      final sides = await pipeline.process(Uint8List.fromList(photo), fromFile: true);
-      expect(sides, hasLength(1), reason: 'one card in the photo');
+      // As the desktop imports it: looking for every card in the photo.
+      final sides = await pipeline.process(Uint8List.fromList(photo), pile: true, fromFile: true);
+      expect(sides, hasLength(1), reason: 'one card in the photo, so one entry');
       final side = sides.single;
       final card = side.parsed;
       expect(card, isNotNull);
@@ -79,6 +80,23 @@ void main() {
       }
     }, timeout: const Timeout(Duration(minutes: 2)));
   }
+
+  test('a photo of three cards on a desk becomes three entries, each read on its own', () async {
+    final want = ((jsonDecode(File('test/fixtures/desktop_cards/pile/truth.json').readAsStringSync()) as Map)['three_cards'] as List)
+        .cast<Map<String, dynamic>>();
+    final photo = File('test/fixtures/desktop_cards/pile/three_cards.jpg').readAsBytesSync();
+    final sides = await pipeline.process(Uint8List.fromList(photo), pile: true, fromFile: true);
+    expect(sides, hasLength(3), reason: 'three cards found');
+    final read = {for (final s in sides) s.parsed?.name?.value: s};
+    for (final w in want) {
+      final side = read['${w['first']} ${w['last']}'];
+      expect(side, isNotNull, reason: 'found ${read.keys}');
+      final card = side!.parsed!;
+      expect(card.emails.map((e) => e.value.toLowerCase()), contains(w['email']));
+      expect(card.company?.value, w['company']);
+      expect(side.issues, isNot(contains(QualityIssue.tooSmall)), reason: 'a 12 MP photo has pixels to spare');
+    }
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a low-resolution photo is read but waits in Review instead of saving itself', () async {
     final photo = img.decodeJpg(File('test/fixtures/desktop_cards/dana_light.jpg').readAsBytesSync())!;
